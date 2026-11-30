@@ -19,6 +19,7 @@ use std::rc::{Rc, Weak};
 
 use crate::APP_ID;
 use crate::git::{BranchInfo, StashInfo, TagInfo};
+use crate::ui::copy_on_hover::{copy_text_to_clipboard, is_copy_shortcut};
 use crate::ui::focus;
 
 /// Type of git reference (branch, remote branch, tag, or stash).
@@ -28,6 +29,14 @@ pub enum RefType {
     Remote,
     Tag,
     Stash,
+}
+
+impl RefType {
+    /// Whether the ref's name can be copied with Ctrl+C. A stash's name is
+    /// only `stash@{N}`, which is not worth copying.
+    fn has_copyable_name(self) -> bool {
+        self != RefType::Stash
+    }
 }
 
 /// A create or delete request raised from the panel's header buttons and
@@ -642,6 +651,33 @@ impl Inner {
             }
         });
         self.list_view.add_controller(keys);
+
+        // Ctrl+C on a focused branch, tag or remote branch copies its name.
+        let weak = Rc::downgrade(self);
+        let copy_keys = gtk::EventControllerKey::new();
+        copy_keys.connect_key_pressed(move |_, key, _, modifiers| {
+            let copied = is_copy_shortcut(key, modifiers)
+                && weak.upgrade().is_some_and(|panel| panel.copy_focused_ref());
+            if copied {
+                glib::Propagation::Stop
+            } else {
+                glib::Propagation::Proceed
+            }
+        });
+        self.list_view.add_controller(copy_keys);
+    }
+
+    /// Copy the name of the focused ref row to the clipboard. Returns whether
+    /// a name was copied (not when a header or stash has focus).
+    fn copy_focused_ref(&self) -> bool {
+        let Some(RowKey::Ref(ref_info)) = self.focused_row() else {
+            return false;
+        };
+        if !ref_info.ref_type.has_copyable_name() {
+            return false;
+        }
+        copy_text_to_clipboard(&ref_info.name);
+        true
     }
 
     /// The tree row of the header that has keyboard focus, if any.
@@ -1614,6 +1650,14 @@ mod tests {
 
         let names: Vec<_> = sorted.iter().map(|branch| branch.name.as_str()).collect();
         assert_eq!(names, ["branch-1", "branch-2", "branch-10"]);
+    }
+
+    #[test]
+    fn only_stashes_have_no_copyable_name() {
+        assert!(RefType::Branch.has_copyable_name());
+        assert!(RefType::Tag.has_copyable_name());
+        assert!(RefType::Remote.has_copyable_name());
+        assert!(!RefType::Stash.has_copyable_name());
     }
 
     #[test]

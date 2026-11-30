@@ -64,6 +64,12 @@
             <property name="accelerator">&lt;Ctrl&gt;&lt;Shift&gt;F</property>
           </object>
         </child>
+        <child>
+          <object class="AdwShortcutsItem">
+            <property name="title" translatable="yes" context="shortcut window">Copy Focused Commit SHA, Branch or Tag Name</property>
+            <property name="accelerator">&lt;Ctrl&gt;C</property>
+          </object>
+        </child>
       </object>
     </child>
   </object>

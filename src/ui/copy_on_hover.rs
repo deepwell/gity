@@ -9,6 +9,14 @@ pub fn copy_text_to_clipboard(text: &str) {
     display.clipboard().set_text(text);
 }
 
+/// Whether a key press is Ctrl+C (without Shift or Alt), the shortcut that
+/// copies the focused list row (a commit's SHA, a branch or tag name).
+pub fn is_copy_shortcut(key: gtk::gdk::Key, modifiers: gtk::gdk::ModifierType) -> bool {
+    use gtk::gdk::ModifierType;
+    let relevant = ModifierType::CONTROL_MASK | ModifierType::SHIFT_MASK | ModifierType::ALT_MASK;
+    key.to_lower() == gtk::gdk::Key::c && modifiers & relevant == ModifierType::CONTROL_MASK
+}
+
 fn build_copy_button(tooltip: &str, css_class: &str) -> (gtk::Button, gtk::Stack) {
     let copy_icon = gtk::Image::from_icon_name("edit-copy-symbolic");
     copy_icon.set_pixel_size(14);
@@ -142,5 +150,31 @@ impl CopyOnHoverRow {
         let spacer = gtk::Box::builder().hexpand(true).build();
         self.widget.append(&spacer);
         self.widget
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn is_copy_shortcut_accepts_only_plain_ctrl_c() {
+        use gtk::gdk::{Key, ModifierType};
+        assert!(is_copy_shortcut(Key::c, ModifierType::CONTROL_MASK));
+        // Caps Lock turns the key into C; other modifiers like it don't matter.
+        assert!(is_copy_shortcut(
+            Key::C,
+            ModifierType::CONTROL_MASK | ModifierType::LOCK_MASK
+        ));
+        assert!(!is_copy_shortcut(Key::c, ModifierType::empty()));
+        assert!(!is_copy_shortcut(
+            Key::C,
+            ModifierType::CONTROL_MASK | ModifierType::SHIFT_MASK
+        ));
+        assert!(!is_copy_shortcut(
+            Key::c,
+            ModifierType::CONTROL_MASK | ModifierType::ALT_MASK
+        ));
+        assert!(!is_copy_shortcut(Key::v, ModifierType::CONTROL_MASK));
     }
 }

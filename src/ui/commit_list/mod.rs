@@ -15,6 +15,7 @@ use std::time::Instant;
 
 use crate::git::{self, GitCommit, NewRefKind};
 use crate::logger::Logger;
+use crate::ui::copy_on_hover::{copy_text_to_clipboard, is_copy_shortcut};
 use crate::ui::{Entry, GridCell, focus};
 
 /// Number of commits to load per page during infinite scroll.
@@ -178,6 +179,7 @@ impl CommitList {
         column_view.append_column(&author_column);
         column_view.append_column(&sha_column);
         column_view.append_column(&date_column);
+        install_copy_shortcut(&column_view, &store, &bound_message_cells);
 
         let scrolled_window = gtk::ScrolledWindow::builder().build();
         scrolled_window.set_child(Some(&column_view));
@@ -514,6 +516,64 @@ fn install_context_menu(
         )));
         popover.popup();
     })
+}
+
+/// Make Ctrl+C on a focused commit row copy the commit's full SHA. Nothing is
+/// copied for the "Uncommitted changes" row.
+fn install_copy_shortcut(
+    column_view: &gtk::ColumnView,
+    store: &gio::ListStore,
+    bound_message_cells: &BoundCells,
+) {
+    // Weak: the column view owns this controller.
+    let column_view_ref = column_view.downgrade();
+    let store = store.downgrade();
+    let bound_message_cells = Rc::downgrade(bound_message_cells);
+    let keys = gtk::EventControllerKey::new();
+    keys.connect_key_pressed(move |_, key, _, modifiers| {
+        if !is_copy_shortcut(key, modifiers) {
+            return glib::Propagation::Proceed;
+        }
+        let sha = column_view_ref
+            .upgrade()
+            .zip(store.upgrade())
+            .zip(bound_message_cells.upgrade())
+            .and_then(|((column_view, store), cells)| {
+                let position = focused_row_position(&column_view, &cells.borrow())?;
+                commit_sha_at(&store, position)
+            })
+            .filter(|sha| sha != git::WORKTREE_ID);
+        match sha {
+            Some(sha) => {
+                copy_text_to_clipboard(&sha);
+                glib::Propagation::Stop
+            }
+            None => glib::Propagation::Proceed,
+        }
+    });
+    column_view.add_controller(keys);
+}
+
+/// The position of the commit row that has keyboard focus, if any. GTK keeps
+/// the row widgets private, so this finds the bound message cell inside the
+/// window's focus widget (the row) or holding it (a cell).
+fn focused_row_position(
+    column_view: &gtk::ColumnView,
+    bound_message_cells: &[gtk::ListItem],
+) -> Option<u32> {
+    let focus = column_view.root()?.focus()?;
+    if !focus.is_ancestor(column_view) {
+        return None;
+    }
+    bound_message_cells
+        .iter()
+        .find(|item| {
+            item.child().is_some_and(|cell| {
+                cell == focus || cell.is_ancestor(&focus) || focus.is_ancestor(&cell)
+            })
+        })
+        .map(|item| item.position())
+        .filter(|&position| position != gtk::INVALID_LIST_POSITION)
 }
 
 /// Report right-clicks on `cell` to `on_context_click` with the SHA of the
