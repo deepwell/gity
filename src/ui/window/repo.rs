@@ -87,7 +87,6 @@ pub fn load_repo_with_selection(
     // the welcome→repo crossfade.
     ui.repo_view.reset_diff(None);
 
-    let checked_out_branch = git::checked_out_branch_name(&path);
     let mut effective_ref = ref_name.unwrap_or_else(|| git::default_branch_ref(&path));
 
     // If the requested branch doesn't exist (e.g., was deleted), fall back to "main"
@@ -112,25 +111,15 @@ pub fn load_repo_with_selection(
         &effective_ref,
     )));
 
+    *state.loaded_view.borrow_mut() = git::view_fingerprint(&path, &effective_ref).ok();
+
     // Update header title with the repository name and current branch/ref.
     let folder_name = path
         .file_name()
         .and_then(|n| n.to_str())
         .unwrap_or_else(|| path.to_str().unwrap_or("Unknown"));
     ui.set_repo_title(folder_name, &effective_ref);
-
-    // Show upstream chip on the commit where the upstream branch points (if any)
-    ui.repo_view
-        .commit_list
-        .set_upstream(git::get_branch_upstream(&path, &effective_ref));
-
-    // Show "main" chip when viewing a different branch
-    ui.repo_view
-        .commit_list
-        .set_branch_head(git::get_main_branch_head(&path, &effective_ref));
-    ui.repo_view
-        .commit_list
-        .set_stash_head(stash_head(&path, &effective_ref));
+    set_commit_chips(ui, &path, &effective_ref);
 
     let on_selection_missing: Option<Box<dyn Fn()>> = initial_selection_sha.as_ref().map(|_| {
         let ui = ui.clone();
@@ -155,7 +144,24 @@ pub fn load_repo_with_selection(
         },
     );
 
-    // Load branches and stashes for the ref panel (tags load in the background)
+    load_ref_panel(ui, &path, &effective_ref);
+    state.notify_repo_changed();
+}
+
+/// Show the chips that mark where the upstream, the main branch and the
+/// viewed stash point in the commit list of `ref_name`.
+fn set_commit_chips(ui: &WindowUi, path: &Path, ref_name: &str) {
+    let commit_list = &ui.repo_view.commit_list;
+    commit_list.set_upstream(git::get_branch_upstream(path, ref_name));
+    // Show the "main" chip when viewing a different branch.
+    commit_list.set_branch_head(git::get_main_branch_head(path, ref_name));
+    commit_list.set_stash_head(stash_head(path, ref_name));
+}
+
+/// Fill the ref panel's branches, remotes and stashes and select `ref_name`.
+/// Tags are loaded separately, by `load_tags_in_background`.
+fn load_ref_panel(ui: &WindowUi, path: &Path, ref_name: &str) {
+    let checked_out_branch = git::checked_out_branch_name(path);
     let branches = match git::get_local_branches(path.to_str().unwrap()) {
         Ok(b) => b,
         Err(e) => {
@@ -172,7 +178,7 @@ pub fn load_repo_with_selection(
         }
     };
 
-    let stashes = match git::get_stash_list(&path) {
+    let stashes = match git::get_stash_list(path) {
         Ok(s) => s,
         Err(e) => {
             Logger::error(&format!("Error reading stashes: {}", e));
@@ -185,11 +191,9 @@ pub fn load_repo_with_selection(
         &remote_branches,
         &stashes,
         checked_out_branch.as_deref(),
-        Some(&effective_ref),
+        Some(ref_name),
     );
-    let _ = ui.repo_view.ref_panel.select_ref(&effective_ref);
-
-    state.notify_repo_changed();
+    let _ = ui.repo_view.ref_panel.select_ref(ref_name);
 }
 
 /// Read the repository's tags off the main thread, then show them as commit
@@ -233,15 +237,8 @@ pub fn switch_ref(ui: &WindowUi, state: &AppState, ref_name: &str, ref_type: Ref
     ui.set_repo_subtitle(ref_name);
 
     // Reload only the commit list (tags are already loaded and don't change per-ref)
-    ui.repo_view
-        .commit_list
-        .set_upstream(git::get_branch_upstream(&path, ref_name));
-    ui.repo_view
-        .commit_list
-        .set_branch_head(git::get_main_branch_head(&path, ref_name));
-    ui.repo_view
-        .commit_list
-        .set_stash_head(stash_head(&path, ref_name));
+    *state.loaded_view.borrow_mut() = git::view_fingerprint(&path, ref_name).ok();
+    set_commit_chips(ui, &path, ref_name);
     ui.repo_view
         .commit_list
         .load_commits(path, ref_name.to_string(), None, None, {
@@ -529,6 +526,51 @@ pub fn refresh_repo(ui: &WindowUi, state: &AppState, app_name: &str) {
         ));
         load_repo_with_selection(ui, state, app_name, path, ref_opt, selected_sha);
     }
+}
+
+/// Catch up with refs changed outside the app. When the viewed ref still
+/// shows the same commits (another branch moved, a fetch updated remotes, a
+/// tag or stash was added), only the ref panel and the commit list's chips
+/// are updated, so the commit list, its selection and the diff stay as they
+/// are. Otherwise this reloads like `refresh_repo`.
+pub fn refresh_changed_refs(ui: &WindowUi, state: &AppState, app_name: &str) {
+    let Some(path) = state.current_path.borrow().clone() else {
+        return;
+    };
+    let Some(viewed) = state.current_ref.borrow().clone() else {
+        refresh_repo(ui, state, app_name);
+        return;
+    };
+
+    // Fingerprint before reading any refs, as `load_repo_with_selection`
+    // does, so a change made meanwhile triggers another refresh.
+    let fingerprint = git::repo_state_fingerprint(&path).ok();
+    let stash_sha = ui.repo_view.commit_list.stash_head().map(|(_, sha)| sha);
+    let ref_name = match refresh_target(&path, &viewed, stash_sha.as_deref()) {
+        RefreshTarget::Ref(name) => name,
+        RefreshTarget::Gone => {
+            refresh_repo(ui, state, app_name);
+            return;
+        }
+    };
+    let view = git::view_fingerprint(&path, &ref_name).ok();
+    if view.is_none() || view != *state.loaded_view.borrow() {
+        Logger::info("Auto-refresh: viewed ref changed, reloading");
+        refresh_repo(ui, state, app_name);
+        return;
+    }
+
+    Logger::info("Auto-refresh: other refs changed, updating refs only");
+    *state.loaded_fingerprint.borrow_mut() = fingerprint;
+    if ref_name != viewed {
+        // The viewed stash was renumbered.
+        *state.current_ref.borrow_mut() = Some(ref_name.clone());
+        ui.set_repo_subtitle(&ref_name);
+    }
+    let generation = state.begin_load();
+    load_tags_in_background(ui, state, path.clone(), generation);
+    set_commit_chips(ui, &path, &ref_name);
+    load_ref_panel(ui, &path, &ref_name);
 }
 
 pub fn close_repo(ui: &WindowUi, state: &AppState, app_name: &str) {

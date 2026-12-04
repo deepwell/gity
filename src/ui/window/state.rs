@@ -19,6 +19,9 @@ pub struct AppState {
     pub tokio_runtime: Arc<Runtime>,
     /// `git::repo_state_fingerprint` of the repository as last loaded.
     pub loaded_fingerprint: Rc<RefCell<Option<u64>>>,
+    /// `git::view_fingerprint` of the viewed ref as its commits were last
+    /// loaded.
+    pub loaded_view: Rc<RefCell<Option<u64>>>,
     /// Counts repository loads (and closes), so work a load started in the
     /// background can tell whether its result is still wanted.
     load_generation: Rc<Cell<u64>>,
@@ -39,6 +42,7 @@ impl AppState {
             file_portal_active: Rc::new(RefCell::new(false)),
             tokio_runtime: Arc::new(runtime),
             loaded_fingerprint: Rc::new(RefCell::new(None)),
+            loaded_view: Rc::new(RefCell::new(None)),
             load_generation: Rc::new(Cell::new(0)),
             repo_listener: Rc::new(RefCell::new(None)),
         }
@@ -49,6 +53,7 @@ impl AppState {
         *self.current_ref.borrow_mut() = None;
         *self.current_ref_type.borrow_mut() = None;
         *self.loaded_fingerprint.borrow_mut() = None;
+        *self.loaded_view.borrow_mut() = None;
         self.begin_load();
         self.notify_repo_changed();
     }

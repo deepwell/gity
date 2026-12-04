@@ -5,7 +5,9 @@
 //! repositories opened through the document portal, whose FUSE mount does not
 //! report changes made outside the sandbox. Either way, a reload only happens
 //! when `git::repo_state_fingerprint` differs from what was last loaded, so
-//! the app's own ref changes and unrelated file churn are ignored.
+//! the app's own ref changes and unrelated file churn are ignored. When the
+//! viewed ref's commits are unchanged, only the refs are updated (see
+//! `repo::refresh_changed_refs`).
 
 use gtk::{gio, glib, prelude::*};
 use std::cell::RefCell;
@@ -326,8 +328,7 @@ impl AutoRefresh {
                 None => *self.state.loaded_fingerprint.borrow_mut() = Some(fingerprint),
                 Some(_) if settle && previous != Some(fingerprint) => {}
                 Some(_) => {
-                    Logger::info("Auto-refresh: repository changed on disk, reloading");
-                    repo::refresh_repo(&self.ui, &self.state, super::APP_NAME);
+                    repo::refresh_changed_refs(&self.ui, &self.state, super::APP_NAME);
                 }
             }
         }

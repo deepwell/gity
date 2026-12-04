@@ -1029,16 +1029,7 @@ pub fn git_dirs(path: &Path) -> Option<(PathBuf, PathBuf)> {
 pub fn repo_state_fingerprint(path: &Path) -> Result<u64, Error> {
     use std::hash::{DefaultHasher, Hash, Hasher};
 
-    fn target(reference: &git2::Reference) -> Vec<u8> {
-        match reference.symbolic_target_bytes() {
-            Some(name) => name.to_vec(),
-            None => reference
-                .target()
-                .map(|oid| oid.as_bytes().to_vec())
-                .unwrap_or_default(),
-        }
-    }
-
+    let target = reference_target;
     let repo = Repository::open(path)?;
     let mut hasher = DefaultHasher::new();
 
@@ -1058,6 +1049,35 @@ pub fn repo_state_fingerprint(path: &Path) -> Result<u64, Error> {
         entry.id_new().as_bytes().hash(&mut hasher);
     }
 
+    Ok(hasher.finish())
+}
+
+/// What a reference points at: the name of the reference for a symbolic one,
+/// else the object id.
+fn reference_target(reference: &git2::Reference) -> Vec<u8> {
+    match reference.symbolic_target_bytes() {
+        Some(name) => name.to_vec(),
+        None => reference
+            .target()
+            .map(|oid| oid.as_bytes().to_vec())
+            .unwrap_or_default(),
+    }
+}
+
+/// A hash of what the commit list and diff of `ref_name` are drawn from: the
+/// commit it resolves to, and HEAD, which decides whether the list starts
+/// with the uncommitted changes. Unlike `repo_state_fingerprint`, changes to
+/// other refs leave it alone, so when only this stays equal the refs can be
+/// updated without reloading the commits. A renumbered stash keeps its
+/// fingerprint, since it is hashed by commit, not by name.
+pub fn view_fingerprint(path: &Path, ref_name: &str) -> Result<u64, Error> {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+
+    let repo = Repository::open(path)?;
+    let mut hasher = DefaultHasher::new();
+    reference_target(&repo.find_reference("HEAD")?).hash(&mut hasher);
+    let commit = repo.revparse_single(ref_name)?.peel_to_commit()?;
+    commit.id().as_bytes().hash(&mut hasher);
     Ok(hasher.finish())
 }
 
@@ -1980,6 +2000,58 @@ mod tests {
         // Dropping an older entry leaves `refs/stash` itself untouched.
         tr.drop_stash(1);
         assert_changed(&tr, "drop older stash");
+    }
+
+    #[test]
+    fn view_fingerprint_ignores_other_refs() {
+        let mut tr = TestRepo::new();
+        let base = tr.commit_file("main", "a.txt", "one\n", "base");
+        tr.create_branch("other", "main");
+        tr.checkout("main");
+        let viewed = view_fingerprint(tr.path(), "main").unwrap();
+
+        tr.create_branch("feature/x", "main");
+        tr.lightweight_tag("v1", base);
+        tr.create_remote_ref("origin/other", base);
+        tr.stash("a.txt", "two\n", "a stash", None);
+        tr.commit_file("other", "b.txt", "one\n", "on other");
+        assert_eq!(view_fingerprint(tr.path(), "main").unwrap(), viewed);
+    }
+
+    #[test]
+    fn view_fingerprint_changes_with_viewed_ref_and_head() {
+        let mut tr = TestRepo::new();
+        tr.commit_file("main", "a.txt", "one\n", "base");
+        tr.create_branch("other", "main");
+        tr.checkout("main");
+        let before = view_fingerprint(tr.path(), "other").unwrap();
+
+        tr.commit_file("other", "b.txt", "one\n", "on other");
+        let moved = view_fingerprint(tr.path(), "other").unwrap();
+        assert_ne!(moved, before, "viewed branch moved");
+
+        // Checking out the viewed branch can add the uncommitted-changes row.
+        tr.checkout("other");
+        assert_ne!(view_fingerprint(tr.path(), "other").unwrap(), moved);
+    }
+
+    #[test]
+    fn view_fingerprint_follows_renumbered_stash() {
+        let mut tr = TestRepo::new();
+        tr.commit_file("main", "a.txt", "one\n", "base");
+        tr.stash("a.txt", "two\n", "viewed", None);
+        let viewed = view_fingerprint(tr.path(), "stash@{0}").unwrap();
+
+        tr.stash("a.txt", "three\n", "newer", None);
+        assert_eq!(view_fingerprint(tr.path(), "stash@{1}").unwrap(), viewed);
+        assert_ne!(view_fingerprint(tr.path(), "stash@{0}").unwrap(), viewed);
+    }
+
+    #[test]
+    fn view_fingerprint_fails_for_missing_ref() {
+        let mut tr = TestRepo::new();
+        tr.commit("base");
+        assert!(view_fingerprint(tr.path(), "gone").is_err());
     }
 
     fn worktree_file<'a>(diff: &'a CommitDiff, path: &str) -> &'a FileChange {
