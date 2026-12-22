@@ -328,7 +328,14 @@ fn wire_window(window: &gtk::ApplicationWindow, ui: &ui::WindowUi, app_state: &s
     });
 }
 
-pub fn build_ui(application: &adw::Application, repo_path_from_args: Option<&std::path::PathBuf>) {
+/// Opens a window for one launch. `launch_dir` is the working directory of the
+/// command that asked for the window (which, for a second `gity` run while the
+/// app is open, is not this process's working directory).
+pub fn build_ui(
+    application: &adw::Application,
+    repo_path_from_args: Option<&std::path::PathBuf>,
+    launch_dir: Option<&std::path::Path>,
+) {
     let (window, ui, app_state) = setup_window(application);
     wire_window(&window, &ui, &app_state);
 
@@ -361,8 +368,10 @@ pub fn build_ui(application: &adw::Application, repo_path_from_args: Option<&std
         return;
     }
 
-    // Auto-open repo from CWD if applicable (only for initial launch, not new windows)
-    if repo::maybe_load_repo_from_cwd(&window, &ui, &app_state, APP_NAME) {
+    // Auto-open the repository the command was run from, if any
+    if let Some(launch_dir) = launch_dir
+        && repo::maybe_load_repo_from_dir(&window, &ui, &app_state, APP_NAME, launch_dir)
+    {
         window.present();
         return;
     }

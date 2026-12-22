@@ -721,16 +721,16 @@ pub fn open_repo_from_gio_file(
     ui.show_main();
 }
 
-pub fn maybe_load_repo_from_cwd(
+pub fn maybe_load_repo_from_dir(
     window: &gtk::ApplicationWindow,
     ui: &WindowUi,
     state: &AppState,
     app_name: &str,
+    launch_dir: &Path,
 ) -> bool {
-    // If launched from a terminal, auto-open the current working directory if it
-    // is inside a Git repository (worktree root preferred).
-    if let Ok(cwd) = std::env::current_dir()
-        && let Some(repo_root) = git::discover_repository_root(&cwd)
+    // If launched from a terminal, auto-open the launch directory if it is
+    // inside a Git repository (worktree root preferred).
+    if let Some(repo_root) = git::discover_repository_root(launch_dir)
         && repo_root.exists()
     {
         if let Err(e) = git::validate_repository(&repo_root) {

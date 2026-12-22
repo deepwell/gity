@@ -53,18 +53,14 @@ fn main() -> glib::ExitCode {
         }
     }
 
-    // Parse command-line arguments for repository path
-    let repo_arg: Option<std::path::PathBuf> = std::env::args_os().skip(1).find_map(|a| {
-        // Ignore flags; treat the first non-flag arg as a path
-        let s = a.to_string_lossy();
-        if s.starts_with('-') {
-            None
-        } else {
-            Some(std::path::PathBuf::from(a))
-        }
-    });
-
-    let app = adw::Application::builder().application_id(APP_ID).build();
+    // HANDLES_COMMAND_LINE forwards every launch's arguments and working
+    // directory to the primary instance, so running `gity` from a terminal
+    // while GitY is already open opens the repository the command was run in,
+    // not the one the first instance was started from.
+    let app = adw::Application::builder()
+        .application_id(APP_ID)
+        .flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE)
+        .build();
     app.connect_startup(|app| {
         let display = gdk::Display::default().expect("Could not get default display");
 
@@ -85,19 +81,74 @@ fn main() -> glib::ExitCode {
         ui::setup_app_action(app);
     });
 
-    let repo_arg_for_activate = repo_arg.clone();
-    app.connect_activate(move |app| {
-        // Only load from command-line args on the first window (initial launch)
-        let is_first_window = app.windows().is_empty();
-        ui::build_ui(
-            app,
-            if is_first_window {
-                repo_arg_for_activate.as_ref()
-            } else {
-                None
-            },
-        );
+    app.connect_command_line(|app, command_line| {
+        let cwd = command_line.cwd();
+        let repo_arg = repo_arg(&command_line.arguments(), cwd.as_deref());
+        ui::build_ui(app, repo_arg.as_ref(), cwd.as_deref());
+        glib::ExitCode::SUCCESS
+    });
+
+    // Activation without a command line (e.g. over D-Bus) has no launch
+    // directory: raise an existing window, or open one without CWD auto-open.
+    app.connect_activate(|app| {
+        if let Some(window) = app.active_window() {
+            window.present();
+        } else {
+            ui::build_ui(app, None, None);
+        }
     });
 
     app.run()
+}
+
+/// The repository path from a launch's arguments: the first non-flag argument,
+/// resolved against the directory the command was run from.
+fn repo_arg(
+    arguments: &[std::ffi::OsString],
+    cwd: Option<&std::path::Path>,
+) -> Option<std::path::PathBuf> {
+    let arg = arguments
+        .iter()
+        .skip(1)
+        .find(|a| !a.to_string_lossy().starts_with('-'))?;
+    let path = std::path::Path::new(arg);
+    Some(match cwd {
+        Some(cwd) => cwd.join(path),
+        None => path.to_path_buf(),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::repo_arg;
+    use std::ffi::OsString;
+    use std::path::{Path, PathBuf};
+
+    fn args(list: &[&str]) -> Vec<OsString> {
+        list.iter().map(OsString::from).collect()
+    }
+
+    #[test]
+    fn repo_arg_resolves_relative_path_against_launch_dir() {
+        assert_eq!(
+            repo_arg(&args(&["gity", "repo"]), Some(Path::new("/home/u/src"))),
+            Some(PathBuf::from("/home/u/src/repo"))
+        );
+    }
+
+    #[test]
+    fn repo_arg_keeps_absolute_path_and_skips_flags() {
+        assert_eq!(
+            repo_arg(
+                &args(&["gity", "--flag", "/abs/repo"]),
+                Some(Path::new("/home/u"))
+            ),
+            Some(PathBuf::from("/abs/repo"))
+        );
+    }
+
+    #[test]
+    fn repo_arg_is_none_without_a_path() {
+        assert_eq!(repo_arg(&args(&["gity"]), Some(Path::new("/x"))), None);
+    }
 }
