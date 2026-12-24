@@ -476,7 +476,8 @@ fn refresh_target(path: &Path, ref_name: &str, stash_sha: Option<&str>) -> Refre
             None => RefreshTarget::Gone,
         };
     }
-    if git::branch_exists(path, ref_name) {
+    // HEAD is always there, but doesn't resolve until the first commit.
+    if ref_name == "HEAD" || git::branch_exists(path, ref_name) {
         RefreshTarget::Ref(ref_name.to_string())
     } else {
         RefreshTarget::Gone
@@ -805,6 +806,15 @@ mod tests {
             RefreshTarget::Ref("main".to_string())
         );
         assert_eq!(refresh_target(tr.path(), "gone", None), RefreshTarget::Gone);
+    }
+
+    #[test]
+    fn refresh_target_keeps_head_without_commits() {
+        let tr = TestRepo::new();
+        assert_eq!(
+            refresh_target(tr.path(), "HEAD", None),
+            RefreshTarget::Ref("HEAD".to_string())
+        );
     }
 
     #[test]

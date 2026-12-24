@@ -412,6 +412,14 @@ pub fn row_offset(store: &gio::ListStore) -> u32 {
     u32::from(is_worktree)
 }
 
+/// The row to select by default: the newest commit, leaving any uncommitted
+/// row a click away, or the uncommitted row when there are no commits.
+/// `None` if the list is empty.
+fn default_row(store: &gio::ListStore) -> Option<u32> {
+    let last = store.n_items().checked_sub(1)?;
+    Some(row_offset(store).min(last))
+}
+
 /// Number of leading characters shown for an abbreviated commit SHA.
 const SHORT_SHA_LEN: usize = 7;
 
@@ -993,8 +1001,10 @@ fn apply_worktree_row(
         }
     }
     // The newest row is the uncommitted one if shown, else the newest commit;
-    // either way it is the best match for a selected uncommitted row.
-    if restore_selection && store.n_items() > 0 {
+    // either way it is the best match for a selected uncommitted row. Without
+    // any commits, the uncommitted row is the only one there is to select.
+    let only_row = show && store.n_items() == 1;
+    if (restore_selection || only_row) && store.n_items() > 0 {
         selection_model.select_item(0, true);
     }
 }
@@ -1086,11 +1096,9 @@ fn poll_commit_pages(
                     (on_first_page_branch)(branch_name);
 
                     // Only auto-select the newest commit when no target SHA
-                    // was requested (or it was already found above). The
-                    // uncommitted row, if any, stays a click away.
-                    let newest = row_offset(&store);
-                    if !had_pending_target && store.n_items() > newest {
-                        selection_model.select_item(newest, true);
+                    // was requested (or it was already found above).
+                    if !had_pending_target && let Some(row) = default_row(&store) {
+                        selection_model.select_item(row, true);
                     }
 
                     // Optional "open repo" perf log (first page only).
@@ -1121,9 +1129,10 @@ fn poll_commit_pages(
                             st.pending_select_sha = None;
                             let on_missing = st.on_pending_select_missing.take();
                             drop(st);
-                            let newest = row_offset(&store);
-                            if selection_model.selection().is_empty() && store.n_items() > newest {
-                                selection_model.select_item(newest, true);
+                            if selection_model.selection().is_empty()
+                                && let Some(row) = default_row(&store)
+                            {
+                                selection_model.select_item(row, true);
                             }
                             if let Some(on_missing) = on_missing {
                                 on_missing();

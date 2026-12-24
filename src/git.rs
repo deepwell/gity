@@ -405,6 +405,10 @@ impl<'repo> CommitWalker<'repo> {
                 revwalk.hide(obj.id())?;
                 continue;
             }
+            if spec == "HEAD" && head_is_unborn(repo) {
+                // No commits yet: an empty history, not an error.
+                continue;
+            }
             let revspec = repo.revparse(spec)?;
             if revspec.mode().contains(git2::RevparseMode::SINGLE) {
                 revwalk.push(revspec.from().unwrap().id())?;
@@ -935,6 +939,11 @@ pub fn is_worktree_id(id: &str) -> bool {
     id == WORKTREE_ID
 }
 
+/// Whether HEAD names a branch without any commits, as in a new repository.
+pub fn head_is_unborn(repo: &Repository) -> bool {
+    matches!(repo.head(), Err(e) if e.code() == git2::ErrorCode::UnbornBranch)
+}
+
 /// Whether the commit list for `ref_name` should start with the working
 /// tree's uncommitted changes: `ref_name` is what is checked out, and the
 /// working tree or index differs from it (untracked files included).
@@ -945,11 +954,13 @@ pub fn ref_has_worktree_changes(path: &Path, ref_name: &str) -> bool {
     if repo.is_bare() {
         return false;
     }
-    let Ok(head) = repo.head() else {
-        return false;
+    let checked_out = match repo.head() {
+        Ok(head) => {
+            ref_name == "HEAD" || (head.is_branch() && head.shorthand().ok() == Some(ref_name))
+        }
+        // An unborn branch can only be viewed as HEAD.
+        Err(e) => ref_name == "HEAD" && e.code() == git2::ErrorCode::UnbornBranch,
     };
-    let checked_out =
-        ref_name == "HEAD" || (head.is_branch() && head.shorthand().ok() == Some(ref_name));
     if !checked_out {
         return false;
     }
@@ -2082,6 +2093,38 @@ mod tests {
         tr.checkout("main");
         std::fs::write(tr.path().join("new.txt"), "hello\n").unwrap();
         assert!(ref_has_worktree_changes(tr.path(), "main"));
+    }
+
+    #[test]
+    fn repo_without_commits_lists_no_commits() {
+        let tr = TestRepo::new();
+        let mut walker =
+            CommitWalker::new(tr.repo(), CommitQueryOptions::for_branch("HEAD")).unwrap();
+        let (commits, done) = walker.next_page(10, None).unwrap();
+        assert!(commits.is_empty());
+        assert!(done);
+    }
+
+    #[test]
+    fn repo_without_commits_shows_worktree_changes() {
+        let tr = TestRepo::new();
+        assert!(!ref_has_worktree_changes(tr.path(), "HEAD"), "empty tree");
+
+        std::fs::write(tr.path().join("staged.txt"), "one\n").unwrap();
+        let mut index = tr.repo().index().unwrap();
+        index.add_path(Path::new("staged.txt")).unwrap();
+        index.write().unwrap();
+        std::fs::write(tr.path().join("new.txt"), "two\n").unwrap();
+
+        assert_eq!(default_branch_ref(tr.path()), "HEAD");
+        assert!(ref_has_worktree_changes(tr.path(), "HEAD"));
+        let diff = get_worktree_diff(tr.path().to_str().unwrap()).unwrap();
+        assert_eq!(diff.files.len(), 2, "got {:?}", diff.files);
+        for (file, line) in [("staged.txt", "+one"), ("new.txt", "+two")] {
+            let change = worktree_file(&diff, file);
+            assert_eq!(change.kind, FileChangeKind::Added);
+            assert!(change.patch.contains(line), "{}", change.patch);
+        }
     }
 
     #[test]
