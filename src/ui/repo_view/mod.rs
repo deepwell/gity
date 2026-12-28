@@ -7,6 +7,7 @@ use gtk::{
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use crate::i18n::gettext;
 use crate::ui::{CommitList, CommitPagingState, DiffFileTree, RefPanel, copy_on_hover};
 
 /// Minimum app width at which the changed-files column is shown beside the diff.
@@ -112,7 +113,7 @@ impl RepoView {
         // whole diff view; they're shown again when an actual diff loads.
         self.set_diff_chrome_visible(false);
 
-        self.commit_title_label.set_text("Commit Diff");
+        self.commit_title_label.set_text(&gettext("Commit Diff"));
         self.diff_metadata_label.set_text("");
         self.diff_avatar_label.set_text("");
         self.diff_sha_row.set_visible(false);
@@ -156,7 +157,7 @@ impl RepoView {
     pub fn new(window: &gtk::ApplicationWindow) -> Self {
         // Search bar component
         let search_entry = gtk::SearchEntry::builder()
-            .placeholder_text("Search messages, authors, or SHA")
+            .placeholder_text(gettext("Search messages, authors, or SHA"))
             .build();
         // adw::Spinner animates automatically whenever it is visible, so loading
         // state is controlled purely via `set_visible`. It expands to fill its
@@ -258,7 +259,7 @@ impl RepoView {
         // Initial empty state
         diff_files_box.append(&crate::ui::placeholder::centered(
             crate::ui::placeholder::ICON_INFO,
-            "Select a commit to view diff",
+            &gettext("Select a commit to view diff"),
         ));
 
         let diff_scrolled_window = gtk::ScrolledWindow::builder()
@@ -292,7 +293,7 @@ impl RepoView {
 
         // Bold commit subject (first line of the commit message).
         let commit_title_label = gtk::Label::builder()
-            .label("Commit Diff")
+            .label(gettext("Commit Diff"))
             .halign(gtk::Align::Start)
             .hexpand(true)
             .wrap(true)
@@ -320,7 +321,7 @@ impl RepoView {
         let diff_sha_copy_row = copy_on_hover::CopyOnHoverRow::new(
             "",
             String::new(),
-            "Copy commit SHA",
+            &gettext("Copy commit SHA"),
             "copy-filename-btn",
             None,
         );
@@ -353,16 +354,16 @@ impl RepoView {
         // Expand/collapse controls, floated to the top-right of the metadata so
         // the title/subtitle text can use the full width and flow around them.
         let diff_expand_all_button = gtk::Button::builder()
-            .label("Expand all")
-            .tooltip_text("Expand all file diffs")
+            .label(gettext("Expand all"))
+            .tooltip_text(gettext("Expand all file diffs"))
             .build();
         diff_expand_all_button.add_css_class("flat");
         diff_expand_all_button.add_css_class("commit-control-button");
         diff_expand_all_button.set_sensitive(false);
 
         let diff_collapse_all_button = gtk::Button::builder()
-            .label("Collapse all")
-            .tooltip_text("Collapse all file diffs")
+            .label(gettext("Collapse all"))
+            .tooltip_text(gettext("Collapse all file diffs"))
             .build();
         diff_collapse_all_button.add_css_class("flat");
         diff_collapse_all_button.add_css_class("commit-control-button");
@@ -444,7 +445,7 @@ impl RepoView {
             .visible(false)
             .use_markup(true)
             .build();
-        expand_label.set_markup("<b>Show more</b>");
+        set_expand_label(&expand_label, false);
         expand_label.set_cursor_from_name(Some("pointer"));
 
         commit_message_container.append(&commit_message_scrolled);
@@ -537,7 +538,7 @@ impl RepoView {
             let full_msg = full_message_for_toggle.borrow();
             if *expanded {
                 commit_message_label_for_toggle.set_text(&full_msg);
-                expand_label_for_toggle.set_markup("<b>Show less</b>");
+                set_expand_label(&expand_label_for_toggle, true);
                 cap_expanded_message_scroller(&scrolled_for_toggle, diff_box_for_toggle.height());
                 scrolled_for_toggle.vadjustment().set_value(0.0);
             } else {
@@ -551,7 +552,7 @@ impl RepoView {
                 commit_message_label_for_toggle.set_text(&truncated);
                 expand_label_for_toggle.set_visible(has_more);
                 if has_more {
-                    expand_label_for_toggle.set_markup("<b>Show more</b>");
+                    set_expand_label(&expand_label_for_toggle, false);
                 }
                 uncap_message_scroller(&scrolled_for_toggle);
             }
@@ -769,6 +770,16 @@ fn diff_focus_click_gesture(diff_scrolled_window: &gtk::ScrolledWindow) -> gtk::
         }
     });
     gesture
+}
+
+/// Label the link that expands or collapses a long commit message.
+pub fn set_expand_label(label: &gtk::Label, expanded: bool) {
+    let text = if expanded {
+        gettext("Show less")
+    } else {
+        gettext("Show more")
+    };
+    label.set_markup(&format!("<b>{}</b>", glib::markup_escape_text(&text)));
 }
 
 #[cfg(test)]

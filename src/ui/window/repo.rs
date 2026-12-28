@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use crate::git::{self, RefClassification};
+use crate::i18n::{gettext, gettext_f};
 use crate::logger::Logger;
 use crate::ui::RefType;
 
@@ -34,11 +35,13 @@ fn stash_head(path: &Path, ref_name: &str) -> Option<(String, String)> {
 
 pub fn show_repo_error(window: &gtk::ApplicationWindow, path: &Path, error: &str) {
     let dialog = gtk::AlertDialog::builder()
-        .message("Not a Git repository")
+        .message(gettext("Not a Git repository"))
         .detail(format!(
-            "“{}” is not a Git repository.\n\n{}",
-            path.display(),
-            error
+            "{}\n\n{error}",
+            gettext_f(
+                "“{path}” is not a Git repository.",
+                &[("path", &path.to_string_lossy())]
+            ),
         ))
         .build();
     dialog.show(Some(window));
@@ -117,16 +120,18 @@ pub fn load_repo_with_selection(
     let folder_name = path
         .file_name()
         .and_then(|n| n.to_str())
-        .unwrap_or_else(|| path.to_str().unwrap_or("Unknown"));
-    ui.set_repo_title(folder_name, &effective_ref);
+        .or_else(|| path.to_str())
+        .map_or_else(|| gettext("Unknown"), str::to_string);
+    ui.set_repo_title(&folder_name, &effective_ref);
     set_commit_chips(ui, &path, &effective_ref);
 
     let on_selection_missing: Option<Box<dyn Fn()>> = initial_selection_sha.as_ref().map(|_| {
         let ui = ui.clone();
         let ref_name = effective_ref.clone();
         Box::new(move || {
-            ui.show_toast(&format!(
-                "The selected commit is no longer on {ref_name}. Showing the latest commit."
+            ui.show_toast(&gettext_f(
+                "The selected commit is no longer on {name}. Showing the latest commit.",
+                &[("name", &ref_name)],
             ));
         }) as Box<dyn Fn()>
     });
@@ -286,7 +291,7 @@ pub fn open_repo_dialog(
 
             let request_builder = SelectedFiles::open_file()
                 .directory(true)
-                .title("Select Repository")
+                .title(gettext("Select Repository").as_str())
                 .modal(true);
 
             // Add a 60 second timeout to detect if the dialog never appears
@@ -498,12 +503,18 @@ pub fn refresh_repo(ui: &WindowUi, state: &AppState, app_name: &str) {
                 RefreshTarget::Ref(name) => ref_opt = Some(name),
                 RefreshTarget::Gone => {
                     let fallback = git::default_branch_ref(&path);
-                    let what = if git::is_stash_ref(&ref_name) {
-                        "The stash you were viewing".to_string()
+                    let message = if git::is_stash_ref(&ref_name) {
+                        gettext_f(
+                            "The stash you were viewing no longer exists. Showing {fallback}.",
+                            &[("fallback", &fallback)],
+                        )
                     } else {
-                        format!("“{ref_name}”")
+                        gettext_f(
+                            "“{name}” no longer exists. Showing {fallback}.",
+                            &[("name", &ref_name), ("fallback", &fallback)],
+                        )
                     };
-                    ui.show_toast(&format!("{what} no longer exists. Showing {fallback}."));
+                    ui.show_toast(&message);
                     // The old selection belongs to the old ref; don't also
                     // report it missing from the fallback branch.
                     ref_opt = None;
@@ -680,7 +691,7 @@ pub fn open_repo_from_gio_file(
         show_repo_error(
             window,
             &PathBuf::from(file.uri().as_str()),
-            "Only local folders can be opened.",
+            &gettext("Only local folders can be opened."),
         );
         return;
     };
@@ -689,7 +700,7 @@ pub fn open_repo_from_gio_file(
         show_repo_error(
             window,
             &sandbox_path,
-            "No Git repository was found in this folder or its parents.",
+            &gettext("No Git repository was found in this folder or its parents."),
         );
         return;
     };

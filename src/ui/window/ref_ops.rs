@@ -4,6 +4,7 @@
 use adw::prelude::*;
 
 use crate::git::{self, NewRefKind};
+use crate::i18n::{gettext, gettext_f};
 use crate::ui::RefType;
 use crate::ui::ref_panel::sort_tags;
 
@@ -38,31 +39,31 @@ pub fn show_create_dialog(
             git::resolve_ref_sha(&path, &current_ref)
         });
     let Some(target_sha) = target_sha else {
-        ui.show_toast(&format!(
-            "There is no commit to create the {} at",
-            kind.label()
-        ));
+        ui.show_toast(&match kind {
+            NewRefKind::Branch => gettext("There is no commit to create the branch at"),
+            NewRefKind::Tag => gettext("There is no commit to create the tag at"),
+        });
         return;
     };
 
     let heading = match kind {
-        NewRefKind::Branch => "New Branch",
-        NewRefKind::Tag => "New Tag",
+        NewRefKind::Branch => gettext("New Branch"),
+        NewRefKind::Tag => gettext("New Tag"),
     };
-    let dialog = adw::AlertDialog::new(Some(heading), None);
+    let dialog = adw::AlertDialog::new(Some(&heading), None);
 
     let fields = gtk::ListBox::builder()
         .selection_mode(gtk::SelectionMode::None)
         .css_classes(["boxed-list"])
         .build();
     let name_row = adw::EntryRow::builder()
-        .title("Name")
+        .title(gettext("Name"))
         .activates_default(true)
         .build();
     fields.append(&name_row);
     let message_row = (kind == NewRefKind::Tag).then(|| {
         let row = adw::EntryRow::builder()
-            .title("Message (optional)")
+            .title(gettext("Message (optional)"))
             .activates_default(true)
             .build();
         fields.append(&row);
@@ -73,7 +74,12 @@ pub fn show_create_dialog(
         .map(|m| m.commit_message.lines().next().unwrap_or("").to_string())
         .unwrap_or_default();
     let target_label = gtk::Label::builder()
-        .label(format!("At {} {summary}", short_sha(&target_sha)))
+        .label(gettext_f(
+            // Translators: where a new branch or tag will be created: the
+            // commit's short SHA and the first line of its message.
+            "At {sha} {summary}",
+            &[("sha", short_sha(&target_sha)), ("summary", &summary)],
+        ))
         .halign(gtk::Align::Start)
         .ellipsize(gtk::pango::EllipsizeMode::End)
         .css_classes(["dim-label", "caption"])
@@ -94,7 +100,10 @@ pub fn show_create_dialog(
     content.append(&error_label);
     dialog.set_extra_child(Some(&content));
 
-    dialog.add_responses(&[("cancel", "Cancel"), ("create", "Create")]);
+    dialog.add_responses(&[
+        ("cancel", &gettext("Cancel")),
+        ("create", &gettext("Create")),
+    ]);
     dialog.set_response_appearance("create", adw::ResponseAppearance::Suggested);
     dialog.set_default_response(Some("create"));
     dialog.set_close_response("cancel");
@@ -139,13 +148,19 @@ pub fn show_create_dialog(
         match result {
             Ok(()) => {
                 repo::refresh_repo(&ui, &state, APP_NAME);
-                ui.show_toast(&format!("Created {} “{name}”", kind.label()));
+                let args = [("name", name.as_str())];
+                ui.show_toast(&match kind {
+                    NewRefKind::Branch => gettext_f("Created branch “{name}”", &args),
+                    NewRefKind::Tag => gettext_f("Created tag “{name}”", &args),
+                });
             }
-            Err(e) => ui.show_toast(&format!(
-                "Couldn't create {}: {}",
-                kind.label(),
-                e.message()
-            )),
+            Err(e) => {
+                let args = [("error", e.message())];
+                ui.show_toast(&match kind {
+                    NewRefKind::Branch => gettext_f("Couldn't create branch: {error}", &args),
+                    NewRefKind::Tag => gettext_f("Couldn't create tag: {error}", &args),
+                });
+            }
         }
     });
 
@@ -167,20 +182,24 @@ pub fn confirm_delete(
 
     let (heading, body, stash_sha) = match ref_type {
         RefType::Branch => {
-            let mut body = format!("“{name}” will be permanently deleted.");
-            if !git::is_branch_merged_into_head(&path, name) {
-                let into = git::checked_out_branch_name(&path)
-                    .map(|branch| format!("“{branch}”"))
-                    .unwrap_or_else(|| "HEAD".to_string());
-                body.push_str(&format!(
-                    " It has commits that are not merged into {into} and may be lost."
-                ));
-            }
-            ("Delete Branch?", body, None)
+            let body = if git::is_branch_merged_into_head(&path, name) {
+                gettext_f("“{name}” will be permanently deleted.", &[("name", name)])
+            } else if let Some(into) = git::checked_out_branch_name(&path) {
+                gettext_f(
+                    "“{name}” will be permanently deleted. It has commits that are not merged into “{branch}” and may be lost.",
+                    &[("name", name), ("branch", &into)],
+                )
+            } else {
+                gettext_f(
+                    "“{name}” will be permanently deleted. It has commits that are not merged into HEAD and may be lost.",
+                    &[("name", name)],
+                )
+            };
+            (gettext("Delete Branch?"), body, None)
         }
         RefType::Tag => (
-            "Delete Tag?",
-            format!("“{name}” will be permanently deleted."),
+            gettext("Delete Tag?"),
+            gettext_f("“{name}” will be permanently deleted.", &[("name", name)]),
             None,
         ),
         RefType::Stash => {
@@ -190,15 +209,15 @@ pub fn confirm_delete(
                 .ok()
                 .and_then(|stashes| stashes.into_iter().find(|s| s.name == name));
             let Some(stash) = stash else {
-                ui.show_toast("The stash no longer exists");
+                ui.show_toast(&gettext("The stash no longer exists"));
                 repo::refresh_repo(ui, state, APP_NAME);
                 return;
             };
             (
-                "Delete Stash?",
-                format!(
-                    "“{}” ({name}) will be permanently deleted. Its changes cannot be recovered.",
-                    stash.message
+                gettext("Delete Stash?"),
+                gettext_f(
+                    "“{message}” ({name}) will be permanently deleted. Its changes cannot be recovered.",
+                    &[("message", &stash.message), ("name", name)],
                 ),
                 Some(stash.sha),
             )
@@ -206,8 +225,11 @@ pub fn confirm_delete(
         RefType::Remote => return,
     };
 
-    let dialog = adw::AlertDialog::new(Some(heading), Some(&body));
-    dialog.add_responses(&[("cancel", "Cancel"), ("delete", "Delete")]);
+    let dialog = adw::AlertDialog::new(Some(&heading), Some(&body));
+    dialog.add_responses(&[
+        ("cancel", &gettext("Cancel")),
+        ("delete", &gettext("Delete")),
+    ]);
     dialog.set_response_appearance("delete", adw::ResponseAppearance::Destructive);
     dialog.set_default_response(Some("cancel"));
     dialog.set_close_response("cancel");
@@ -242,7 +264,6 @@ pub fn confirm_delete(
             (RefType::Stash, Some(sha)) => git::delete_stash(&path, sha),
             _ => return,
         };
-        let what = ref_type_label(ref_type);
         match result {
             Ok(()) => {
                 if is_viewed {
@@ -262,13 +283,25 @@ pub fn confirm_delete(
                 } else {
                     repo::refresh_repo(&ui, &state, APP_NAME);
                 }
-                if ref_type == RefType::Stash {
-                    ui.show_toast("Deleted stash");
-                } else {
-                    ui.show_toast(&format!("Deleted {what} “{name}”"));
-                }
+                let args = [("name", name.as_str())];
+                ui.show_toast(&match ref_type {
+                    RefType::Branch | RefType::Remote => {
+                        gettext_f("Deleted branch “{name}”", &args)
+                    }
+                    RefType::Tag => gettext_f("Deleted tag “{name}”", &args),
+                    RefType::Stash => gettext("Deleted stash"),
+                });
             }
-            Err(e) => ui.show_toast(&format!("Couldn't delete {what}: {}", e.message())),
+            Err(e) => {
+                let args = [("error", e.message())];
+                ui.show_toast(&match ref_type {
+                    RefType::Branch | RefType::Remote => {
+                        gettext_f("Couldn't delete branch: {error}", &args)
+                    }
+                    RefType::Tag => gettext_f("Couldn't delete tag: {error}", &args),
+                    RefType::Stash => gettext_f("Couldn't delete stash: {error}", &args),
+                });
+            }
         }
     });
 
@@ -312,15 +345,6 @@ fn adjacent<T>(items: &[T], index: usize) -> Option<&T> {
     items
         .get(index + 1)
         .or_else(|| index.checked_sub(1).and_then(|i| items.get(i)))
-}
-
-fn ref_type_label(ref_type: RefType) -> &'static str {
-    match ref_type {
-        RefType::Branch => "branch",
-        RefType::Remote => "remote branch",
-        RefType::Tag => "tag",
-        RefType::Stash => "stash",
-    }
 }
 
 fn short_sha(sha: &str) -> &str {

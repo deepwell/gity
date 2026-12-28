@@ -13,7 +13,7 @@ View branches, commit diffs, and search through commit messages, authors, and Gi
 
 ## Development Setup
 ```bash
-sudo dnf install -y gcc rust rustfmt rust-analyzer cargo gtk4-devel openssl-devel libadwaita-devel meson ninja-build gtksourceview5-devel libseccomp-devel fontconfig-devel glycin-loaders bubblewrap
+sudo dnf install -y gcc rust rustfmt rust-analyzer cargo gtk4-devel openssl-devel libadwaita-devel meson ninja-build gtksourceview5-devel libseccomp-devel fontconfig-devel glycin-loaders bubblewrap gettext
 ```
 
 ### Code Linting
@@ -45,3 +45,25 @@ This will:
 - Compile the application with optimizations
 - Install to the system (requires sudo for system directories)
 - Compile GSettings schemas in the install location
+
+## Translations
+
+GitY is translated with GNU gettext.
+
+To add a language (German in this example):
+```bash
+msginit -l de -i po/gity.pot -o po/de.po
+echo de >> po/LINGUAS
+```
+Translate `po/de.po` in a text editor or an app such as [Poedit](https://poedit.net), then try it out:
+```bash
+LANGUAGE=de cargo run
+```
+
+After adding or changing text in the app, refresh the template and merge it into every translation. This needs gettext 0.24 or later:
+```bash
+meson setup builddir-meson --buildtype=release --prefix=/usr # only if it doesn't exist yet
+meson compile -C builddir-meson gity-update-po
+```
+
+In the code, wrap text shown to the user in the functions from `src/i18n.rs`, and list new files that use them in `po/POTFILES.in`.

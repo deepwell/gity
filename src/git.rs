@@ -1,9 +1,10 @@
+use crate::i18n::{gettext, gettext_f};
 use git2::{
     Commit, Delta, Diff, DiffDelta, DiffFile, DiffFindOptions, DiffFormat, DiffLineType,
     DiffOptions, Error, FileMode, ObjectType, Oid, Pathspec, Repository, Signature, StatusOptions,
     Time,
 };
-use jiff::{Timestamp, tz::TimeZone};
+use jiff::Timestamp;
 use std::collections::HashMap;
 use std::fmt;
 use std::path::Path;
@@ -295,7 +296,7 @@ impl GitCommit {
         GitCommit {
             id: WORKTREE_ID.to_string(),
             author: String::new(),
-            message: "Uncommitted changes".to_string(),
+            message: gettext("Uncommitted changes"),
             date: String::new(),
         }
     }
@@ -580,22 +581,28 @@ fn match_with_parent(
 }
 
 fn format_datetime(time: &Time) -> String {
-    git_time_to_local(*time)
-        .strftime("%b %d, %Y %H:%M")
-        .to_string()
+    // Translators: date and time of a commit, e.g. "Aug 23, 2026 17:02". See
+    // https://docs.gtk.org/glib/method.DateTime.format.html for the codes.
+    format_local_time(*time, &gettext("%b %d, %Y %H:%M"))
 }
 
 /// Compact date used in the commit header subtitle, e.g. `Aug 23, 17:02`.
 fn format_datetime_short(time: &Time) -> String {
-    git_time_to_local(*time)
-        .strftime("%b %d, %H:%M")
-        .to_string()
+    // Translators: short date and time of a commit, e.g. "Aug 23, 17:02". See
+    // https://docs.gtk.org/glib/method.DateTime.format.html for the codes.
+    format_local_time(*time, &gettext("%b %d, %H:%M"))
 }
 
-/// The commit's instant in the user's time zone. The offset stored with the
-/// commit is ignored, so every date is shown in the viewer's local time.
-fn git_time_to_local(time: Time) -> jiff::ZonedDateTime {
-    git_time_to_timestamp(time).to_zoned_datetime(TimeZone::system())
+/// The commit's instant in the user's time zone, with month names in their
+/// language. The offset stored with the commit is ignored, so every date is
+/// shown in the viewer's local time.
+fn format_local_time(time: Time, format: &str) -> String {
+    let timestamp = git_time_to_timestamp(time);
+    gtk::glib::DateTime::from_unix_local(timestamp.as_second())
+        .and_then(|local| local.format(format))
+        .map(String::from)
+        // GLib only handles the years 1 to 9999.
+        .unwrap_or_else(|_| timestamp.to_string())
 }
 
 /// Git stores commit times as an arbitrary i64, so a corrupt or crafted
@@ -892,7 +899,7 @@ pub fn get_commit_diff(path: &str, commit_sha: &str) -> Result<CommitDiff, Error
     let commit = repo.find_commit(commit_oid)?;
 
     let preamble = if commit.parents().len() > 1 {
-        Some("Merge commit - showing diff against first parent".to_string())
+        Some(gettext("Merge commit - showing diff against first parent"))
     } else {
         None
     };
@@ -1189,31 +1196,32 @@ impl NewRefKind {
             NewRefKind::Tag => "refs/tags/",
         }
     }
-
-    pub fn label(self) -> &'static str {
-        match self {
-            NewRefKind::Branch => "branch",
-            NewRefKind::Tag => "tag",
-        }
-    }
 }
 
 /// Check that `name` can be used for a new branch or tag. The error is a
 /// user-facing message suitable for showing in the create dialog.
 pub fn validate_new_ref_name(path: &Path, kind: NewRefKind, name: &str) -> Result<(), String> {
     if name.is_empty() {
-        return Err("Name is required".to_string());
+        return Err(gettext("Name is required"));
     }
     let full_name = format!("{}{name}", kind.ref_prefix());
     if !git2::Reference::is_valid_name(&full_name) {
-        return Err(format!("“{name}” is not a valid {} name", kind.label()));
+        let args = [("name", name)];
+        return Err(match kind {
+            NewRefKind::Branch => gettext_f("“{name}” is not a valid branch name", &args),
+            NewRefKind::Tag => gettext_f("“{name}” is not a valid tag name", &args),
+        });
     }
     // Match the exact ref; `branch_exists` uses revparse and would also match SHAs.
     let exists = Repository::open(path)
         .map(|repo| repo.find_reference(&full_name).is_ok())
         .unwrap_or(false);
     if exists {
-        return Err(format!("A {} named “{name}” already exists", kind.label()));
+        let args = [("name", name)];
+        return Err(match kind {
+            NewRefKind::Branch => gettext_f("A branch named “{name}” already exists", &args),
+            NewRefKind::Tag => gettext_f("A tag named “{name}” already exists", &args),
+        });
     }
     Ok(())
 }
@@ -1275,7 +1283,7 @@ pub fn delete_stash(path: &Path, sha: &str) -> Result<(), Error> {
     })?;
     match found {
         Some(index) => repo.stash_drop(index),
-        None => Err(Error::from_str("The stash no longer exists")),
+        None => Err(Error::from_str(&gettext("The stash no longer exists"))),
     }
 }
 

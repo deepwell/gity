@@ -6,6 +6,8 @@ project('gity', 'rust',
 
 # Import modules
 gnome = import('gnome')
+i18n = import('i18n')
+fs = import('fs')
 
 # Dependencies (for pkg-config checks, actual Rust deps come from Cargo.toml)
 dependency('gtk4', version: '>= 4.18')
@@ -43,17 +45,43 @@ install_data(
   install_dir: get_option('datadir') / 'glib-2.0' / 'schemas',
 )
 
-# Desktop file installation
-install_data(
-  'data/com.markdeepwell.GitY.desktop',
+# Translations merged into the desktop file and metainfo. i18n.merge_file does
+# not rebuild its output when a translation changes, so run msgfmt directly and
+# depend on every .po file. Reading LINGUAS also makes Meson reconfigure when a
+# language is added; otherwise an existing build directory would not install it.
+msgfmt = find_program('msgfmt')
+po_dir = meson.current_source_dir() / 'po'
+po_files = files('po/LINGUAS')
+foreach line : fs.read('po/LINGUAS').split('\n')
+  if not line.strip().startswith('#')
+    foreach language : line.split()
+      po_files += files('po' / language + '.po')
+    endforeach
+  endif
+endforeach
+
+# Desktop file installation, with translations merged in
+custom_target(
+  input: 'data/com.markdeepwell.GitY.desktop',
+  output: 'com.markdeepwell.GitY.desktop',
+  command: [msgfmt, '--desktop', '--template=@INPUT@', '-d', po_dir, '-o', '@OUTPUT@'],
+  depend_files: po_files,
+  install: true,
   install_dir: get_option('datadir') / 'applications',
 )
 
-# AppStream metainfo installation
-install_data(
-  'data/com.markdeepwell.GitY.metainfo.xml',
+# AppStream metainfo installation, with translations merged in
+custom_target(
+  input: 'data/com.markdeepwell.GitY.metainfo.xml',
+  output: 'com.markdeepwell.GitY.metainfo.xml',
+  command: [msgfmt, '--xml', '--template=@INPUT@', '-d', po_dir, '-o', '@OUTPUT@'],
+  depend_files: po_files,
+  install: true,
   install_dir: get_option('datadir') / 'metainfo',
 )
+
+# Translations
+subdir('po')
 
 # Icon installation (SVG for scalable icons)
 
@@ -110,6 +138,7 @@ cargo_build = custom_target(
   env: {
     'GSETTINGS_SCHEMA_DIR': '@0@'.format(meson.current_build_dir()),
     'MESON_PROJECT_VERSION': meson.project_version(),
+    'GITY_LOCALEDIR': get_option('prefix') / get_option('localedir'),
   },
   console: true,
 )

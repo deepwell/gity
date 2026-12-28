@@ -4,6 +4,7 @@ use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
 
+use crate::i18n::{gettext, gettext_f};
 use crate::ui::{RepoView, WelcomeView};
 
 #[derive(Clone)]
@@ -51,39 +52,45 @@ impl WindowUi {
 
         let close_repo_button = gtk::Button::builder()
             .icon_name("go-previous-symbolic")
-            .tooltip_text("Back to Welcome Screen")
+            .tooltip_text(gettext("Back to Welcome Screen"))
             .visible(false)
             .build();
         header_bar.pack_start(&close_repo_button);
 
         let open_button = gtk::Button::builder()
             .icon_name("document-open-symbolic")
-            .tooltip_text("Open Git Repository")
+            .tooltip_text(gettext("Open Git Repository"))
             .build();
         header_bar.pack_start(&open_button);
 
         let search_button = gtk::Button::builder()
             .icon_name("system-search-symbolic")
-            .tooltip_text("Search")
+            .tooltip_text(gettext("Search"))
             .build();
         header_bar.pack_start(&search_button);
 
         // Header bar menu (overflow / hamburger)
         let menu_button = gtk::MenuButton::builder()
             .icon_name("open-menu-symbolic")
-            .tooltip_text("Menu")
+            .tooltip_text(gettext("Menu"))
             .build();
         let menu = gio::Menu::new();
         let menu_section = gio::Menu::new();
-        menu_section.append(Some("Reload Repository"), Some("win.refresh"));
-        menu_section.append(Some("Keyboard Shortcuts"), Some("win.show-help-overlay"));
-        menu_section.append(Some(&format!("About {}", app_name)), Some("win.about"));
+        menu_section.append(Some(&gettext("Reload Repository")), Some("win.refresh"));
+        menu_section.append(
+            Some(&gettext("Keyboard Shortcuts")),
+            Some("win.show-help-overlay"),
+        );
+        menu_section.append(
+            Some(&gettext_f("About {app}", &[("app", app_name)])),
+            Some("win.about"),
+        );
         let view_section = gio::Menu::new();
         view_section.append(
-            Some("Show Lines Updated Per File"),
+            Some(&gettext("Show Lines Updated Per File")),
             Some("win.show-diff-file-tree"),
         );
-        view_section.append(Some("Auto-Refresh"), Some("win.auto-refresh"));
+        view_section.append(Some(&gettext("Auto-Refresh")), Some("win.auto-refresh"));
         menu.append_section(None, &view_section);
         menu.append_section(None, &menu_section);
         menu_button.set_menu_model(Some(&menu));

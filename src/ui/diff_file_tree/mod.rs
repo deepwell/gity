@@ -1,5 +1,6 @@
 use gtk::{gio, glib, prelude::*};
 
+use crate::i18n::gettext;
 use crate::ui::focus;
 
 use std::cell::RefCell;
@@ -166,7 +167,7 @@ impl DiffFileTree {
         let on_file_activated: FileActivatedCallback = Rc::new(RefCell::new(None));
 
         let title_label = gtk::Label::builder()
-            .label("Lines updated")
+            .label(gettext("Lines updated"))
             .halign(gtk::Align::Start)
             .hexpand(true)
             .build();

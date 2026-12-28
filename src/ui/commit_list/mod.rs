@@ -14,6 +14,7 @@ use std::sync::{Arc, mpsc};
 use std::time::Instant;
 
 use crate::git::{self, GitCommit, NewRefKind};
+use crate::i18n::gettext;
 use crate::logger::Logger;
 use crate::ui::copy_on_hover::{copy_text_to_clipboard, is_copy_shortcut};
 use crate::ui::{Entry, GridCell, focus};
@@ -142,7 +143,7 @@ impl CommitList {
 
         // Create column factories
         let message_column = create_message_column_with_tags(
-            "Message",
+            &gettext("Message"),
             600,
             tags.clone(),
             upstream.clone(),
@@ -152,14 +153,14 @@ impl CommitList {
             on_context_click.clone(),
         );
         let author_column = create_column(
-            "Author",
+            &gettext("Author"),
             150,
             false,
             on_context_click.clone(),
             |c: &GitCommit| c.author.clone(),
         );
         let sha_column = create_column(
-            "SHA",
+            &gettext("SHA"),
             120,
             false,
             on_context_click.clone(),
@@ -171,9 +172,13 @@ impl CommitList {
                 }
             },
         );
-        let date_column = create_column("Date", 200, false, on_context_click, |c: &GitCommit| {
-            c.date.clone()
-        });
+        let date_column = create_column(
+            &gettext("Date"),
+            200,
+            false,
+            on_context_click,
+            |c: &GitCommit| c.date.clone(),
+        );
 
         column_view.append_column(&message_column);
         column_view.append_column(&author_column);
@@ -500,8 +505,8 @@ fn install_context_menu(
     column_view.insert_action_group("commit", Some(&action_group));
 
     let menu = gio::Menu::new();
-    menu.append(Some("New Branch…"), Some("commit.new-branch"));
-    menu.append(Some("New Tag…"), Some("commit.new-tag"));
+    menu.append(Some(&gettext("New Branch…")), Some("commit.new-branch"));
+    menu.append(Some(&gettext("New Tag…")), Some("commit.new-tag"));
     // One popover for all rows; cells are recycled as the list scrolls, so
     // none of them can own it.
     let popover = gtk::PopoverMenu::from_model(Some(&menu));

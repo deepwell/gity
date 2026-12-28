@@ -19,6 +19,7 @@ use std::rc::{Rc, Weak};
 
 use crate::APP_ID;
 use crate::git::{BranchInfo, StashInfo, TagInfo};
+use crate::i18n::{gettext, ngettext_f, pgettext, pgettext_f};
 use crate::ui::copy_on_hover::{copy_text_to_clipboard, is_copy_shortcut};
 use crate::ui::focus;
 
@@ -80,12 +81,12 @@ impl Section {
         Section::Remotes,
     ];
 
-    fn title(self) -> &'static str {
+    fn title(self) -> String {
         match self {
-            Section::Branches => "Branches",
-            Section::Tags => "Tags",
-            Section::Stashes => "Stashes",
-            Section::Remotes => "Remotes",
+            Section::Branches => gettext("Branches"),
+            Section::Tags => gettext("Tags"),
+            Section::Stashes => gettext("Stashes"),
+            Section::Remotes => gettext("Remotes"),
         }
     }
 
@@ -99,21 +100,23 @@ impl Section {
         }
     }
 
-    /// Singular and plural nouns for the header's count tooltip.
-    fn count_nouns(self) -> (&'static str, &'static str) {
+    /// The header's tooltip, saying how many refs (or remotes) it holds.
+    fn count_tooltip(self, count: usize) -> String {
+        let text = count.to_string();
+        let args = [("count", text.as_str())];
         match self {
-            Section::Branches => ("branch", "branches"),
-            Section::Tags => ("tag", "tags"),
-            Section::Stashes => ("stash", "stashes"),
-            Section::Remotes => ("remote", "remotes"),
+            Section::Branches => ngettext_f("{count} branch", "{count} branches", count, &args),
+            Section::Tags => ngettext_f("{count} tag", "{count} tags", count, &args),
+            Section::Stashes => ngettext_f("{count} stash", "{count} stashes", count, &args),
+            Section::Remotes => ngettext_f("{count} remote", "{count} remotes", count, &args),
         }
     }
 
     /// Tooltip and action of the header's "+" button, if it has one.
-    fn create_button(self) -> Option<(&'static str, &'static str)> {
+    fn create_button(self) -> Option<(String, &'static str)> {
         match self {
-            Section::Branches => Some(("New Branch", "refs.new-branch")),
-            Section::Tags => Some(("New Tag", "refs.new-tag")),
+            Section::Branches => Some((gettext("New Branch"), "refs.new-branch")),
+            Section::Tags => Some((gettext("New Tag"), "refs.new-tag")),
             Section::Stashes | Section::Remotes => None,
         }
     }
@@ -398,7 +401,7 @@ impl Inner {
         // Filter bar, revealed by `show_filter`. Connecting the entry lets the
         // bar close itself on Escape and clear the text when it closes.
         let filter_entry = gtk::SearchEntry::builder()
-            .placeholder_text("Filter by name")
+            .placeholder_text(gettext("Filter by name"))
             .hexpand(true)
             .build();
         let filter_bar = gtk::SearchBar::builder().child(&filter_entry).build();
@@ -407,7 +410,7 @@ impl Inner {
         let filter_query = Rc::new(RefCell::new(String::new()));
 
         let no_matches_label = gtk::Label::builder()
-            .label("No matching branches, tags, or stashes")
+            .label(gettext("No matching branches, tags, or stashes"))
             .wrap(true)
             .justify(gtk::Justification::Center)
             .margin_top(24)
@@ -528,14 +531,14 @@ impl Inner {
         let delete_action = install_ref_actions(&side_panel, &ref_action_handler, &context_ref);
         let ref_menu = gio::Menu::new();
         let create_section = gio::Menu::new();
-        create_section.append(Some("New Branch…"), Some("refs.new-branch"));
-        create_section.append(Some("New Tag…"), Some("refs.new-tag"));
+        create_section.append(Some(&gettext("New Branch…")), Some("refs.new-branch"));
+        create_section.append(Some(&gettext("New Tag…")), Some("refs.new-tag"));
         ref_menu.append_section(None, &create_section);
         let delete_section = gio::Menu::new();
-        delete_section.append(Some("Delete…"), Some("refs.delete"));
+        delete_section.append(Some(&gettext("Delete…")), Some("refs.delete"));
         ref_menu.append_section(None, &delete_section);
         let stash_menu = gio::Menu::new();
-        stash_menu.append(Some("Delete…"), Some("refs.delete"));
+        stash_menu.append(Some(&gettext("Delete…")), Some("refs.delete"));
         // One popover for every row, parented to the panel's root box.
         let context_popover = gtk::PopoverMenu::from_model(None::<&gio::MenuModel>);
         context_popover.set_parent(&side_panel);
@@ -1098,11 +1101,12 @@ fn header_count_tooltip(obj: &glib::Object) -> Option<String> {
     with_item(obj, |item| match item {
         PanelItem::Header { kind, children } => {
             let count = children.model().map_or(0, |all| all.n_items()) as usize;
-            let (singular, plural) = match kind {
-                HeaderKind::Section(section) => section.count_nouns(),
-                HeaderKind::Remote(_) => ("branch", "branches"),
+            let section = match kind {
+                HeaderKind::Section(section) => *section,
+                // A remote holds branches.
+                HeaderKind::Remote(_) => Section::Branches,
             };
-            Some(format_count_tooltip(count, singular, plural))
+            Some(section.count_tooltip(count))
         }
         PanelItem::Ref(_) => None,
     })
@@ -1251,13 +1255,13 @@ fn update_header_row(header: &gtk::Box, row: &gtk::TreeListRow, kind: &HeaderKin
 
     let (text, create_button) = match kind {
         HeaderKind::Section(section) => (section.title(), section.create_button()),
-        HeaderKind::Remote(remote) => (remote.as_str(), None),
+        HeaderKind::Remote(remote) => (remote.clone(), None),
     };
-    title.set_text(text);
+    title.set_text(&text);
     set_css_class(header, REMOTE_CLASS, matches!(kind, HeaderKind::Remote(_)));
     button.set_visible(create_button.is_some());
-    button.set_action_name(create_button.map(|(_, action)| action));
-    button.set_tooltip_text(create_button.map(|(tooltip, _)| tooltip));
+    button.set_action_name(create_button.as_ref().map(|(_, action)| *action));
+    button.set_tooltip_text(create_button.as_ref().map(|(tooltip, _)| tooltip.as_str()));
 }
 
 /// Build the widget for a ref row: checkmark, name, and age. A click switches
@@ -1340,7 +1344,12 @@ fn update_ref_row(row_box: &gtk::Box, entry: &RefEntry, depth: u32) {
     };
 
     check_icon.set_opacity(if entry.checked_out { 1.0 } else { 0.0 });
-    check_icon.set_tooltip_text(entry.checked_out.then_some("Checked out branch"));
+    check_icon.set_tooltip_text(
+        entry
+            .checked_out
+            .then(|| gettext("Checked out branch"))
+            .as_deref(),
+    );
     name_label.set_text(&entry.label);
     name_label.set_tooltip_text(Some(&entry.tooltip));
     time_label.set_markup(&format!(
@@ -1388,15 +1397,6 @@ fn remote_branch_short_name(full_name: &str) -> &str {
 /// Case-insensitive substring match. `query` must already be lowercased.
 fn filter_matches(text: &str, query: &str) -> bool {
     text.to_lowercase().contains(query)
-}
-
-/// Format a hover tooltip describing how many refs are in a section.
-fn format_count_tooltip(count: usize, singular: &str, plural: &str) -> String {
-    if count == 1 {
-        format!("1 {singular}")
-    } else {
-        format!("{count} {plural}")
-    }
 }
 
 /// Add a small "+" button to the end of a section header. Its action and
@@ -1563,21 +1563,34 @@ fn format_duration_ago(duration: SignedDuration) -> String {
     let total_days = total_hours / 24;
 
     if total_seconds < 60 {
-        "just now".to_string()
+        // Translators: when a branch, tag or stash was last updated.
+        pgettext("time ago", "just now")
     } else if total_minutes < 60 {
-        format!("{}m", total_minutes)
+        let count = total_minutes.to_string();
+        // Translators: age in minutes, as short as possible.
+        pgettext_f("time ago", "{count}m", &[("count", &count)])
     } else if total_hours < 24 {
-        format!("{}h", total_hours)
+        let count = total_hours.to_string();
+        // Translators: age in hours, as short as possible.
+        pgettext_f("time ago", "{count}h", &[("count", &count)])
     } else if total_days < 7 {
-        format!("{}d", total_days)
+        let count = total_days.to_string();
+        // Translators: age in days, as short as possible.
+        pgettext_f("time ago", "{count}d", &[("count", &count)])
     } else if total_days < 30 {
-        format!("{}w", total_days / 7)
+        let count = (total_days / 7).to_string();
+        // Translators: age in weeks, as short as possible.
+        pgettext_f("time ago", "{count}w", &[("count", &count)])
     } else if total_days < 365 {
         // Twelve 30-day months is only 360 days, so days 360-364 are capped
         // at 11 months instead of rolling over to "12mo" or "0y".
-        format!("{}mo", (total_days / 30).min(11))
+        let count = (total_days / 30).min(11).to_string();
+        // Translators: age in months, as short as possible.
+        pgettext_f("time ago", "{count}mo", &[("count", &count)])
     } else {
-        format!("{}y", total_days / 365)
+        let count = (total_days / 365).to_string();
+        // Translators: age in years, as short as possible.
+        pgettext_f("time ago", "{count}y", &[("count", &count)])
     }
 }
 
@@ -1793,15 +1806,15 @@ mod tests {
 
     #[test]
     fn format_count_tooltip_uses_singular_for_one() {
-        assert_eq!(format_count_tooltip(1, "branch", "branches"), "1 branch");
-        assert_eq!(format_count_tooltip(1, "tag", "tags"), "1 tag");
-        assert_eq!(format_count_tooltip(1, "remote", "remotes"), "1 remote");
+        assert_eq!(Section::Branches.count_tooltip(1), "1 branch");
+        assert_eq!(Section::Tags.count_tooltip(1), "1 tag");
+        assert_eq!(Section::Remotes.count_tooltip(1), "1 remote");
     }
 
     #[test]
     fn format_count_tooltip_uses_plural_for_zero_and_many() {
-        assert_eq!(format_count_tooltip(0, "branch", "branches"), "0 branches");
-        assert_eq!(format_count_tooltip(12, "tag", "tags"), "12 tags");
-        assert_eq!(format_count_tooltip(2, "remote", "remotes"), "2 remotes");
+        assert_eq!(Section::Branches.count_tooltip(0), "0 branches");
+        assert_eq!(Section::Tags.count_tooltip(12), "12 tags");
+        assert_eq!(Section::Remotes.count_tooltip(2), "2 remotes");
     }
 }

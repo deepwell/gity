@@ -32,6 +32,19 @@ fn main() {
     };
     println!("cargo:rustc-env=GITY_APP_ID={app_id}");
 
+    // Meson passes the directory it installs translations to. Without it, use
+    // translations compiled into the target directory.
+    println!("cargo:rerun-if-env-changed=GITY_LOCALEDIR");
+    let locale_dir = std::env::var("GITY_LOCALEDIR").unwrap_or_else(|_| {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("target")
+            .join(&profile)
+            .join("locale");
+        compile_translations(&dir);
+        dir.display().to_string()
+    });
+    println!("cargo:rustc-env=GITY_LOCALEDIR={locale_dir}");
+
     glib_build_tools::compile_resources(
         &["src/resources"],
         "src/resources/resources.gresource.xml",
@@ -72,6 +85,32 @@ fn main() {
                 "Make sure glib-compile-schemas is installed (usually part of glib2-devel or glib2-tools)"
             );
             eprintln!("GSettings functionality will not work without compiled schemas");
+        }
+    }
+}
+
+/// Compiles every language in `po/LINGUAS` into `locale_dir`. A failure only
+/// costs the translations, so it is a warning.
+fn compile_translations(locale_dir: &Path) {
+    println!("cargo:rerun-if-changed=po");
+    let linguas = std::fs::read_to_string("po/LINGUAS").unwrap_or_default();
+    let languages = linguas
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .flat_map(str::split_whitespace);
+    for language in languages {
+        let messages_dir = locale_dir.join(language).join("LC_MESSAGES");
+        let status = std::fs::create_dir_all(&messages_dir).and_then(|()| {
+            Command::new("msgfmt")
+                .arg("-o")
+                .arg(messages_dir.join("gity.mo"))
+                .arg(format!("po/{language}.po"))
+                .status()
+        });
+        match status {
+            Ok(status) if status.success() => {}
+            Ok(status) => println!("cargo:warning=msgfmt failed for {language}: {status}"),
+            Err(e) => println!("cargo:warning=Could not run msgfmt for {language}: {e}"),
         }
     }
 }

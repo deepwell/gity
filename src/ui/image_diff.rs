@@ -15,6 +15,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock, mpsc};
 
 use crate::git;
+use crate::i18n::gettext;
 use crate::logger::Logger;
 
 /// Extensions previewed as images. Which ones decode depends on the glycin
@@ -34,9 +35,6 @@ const MAX_HEIGHT_PX: i32 = 480;
 /// doesn't bound memory: a small, highly compressed file can declare huge
 /// dimensions and decode to gigabytes of pixels.
 const MAX_DIMENSION_PX: u32 = 8192;
-
-const TOO_LARGE: &str = "Image too large to preview";
-const UNAVAILABLE: &str = "Preview unavailable";
 
 /// Returns whether `path` has an image extension we try to preview.
 pub fn is_image_path(path: &str) -> bool {
@@ -62,7 +60,7 @@ pub struct ImageDiffSource {
 struct Side {
     oid: Oid,
     worktree_path: Option<String>,
-    heading: Option<&'static str>,
+    heading: Option<String>,
     css_class: Option<&'static str>,
 }
 
@@ -83,11 +81,11 @@ fn sides(source: &ImageDiffSource) -> Vec<Side> {
             css_class: None,
         }],
         (Some(old), Some(new)) => vec![
-            side(old, None, "Before", "image-diff-before"),
-            side(new, new_path(), "After", "image-diff-after"),
+            side(old, None, gettext("Before"), "image-diff-before"),
+            side(new, new_path(), gettext("After"), "image-diff-after"),
         ],
-        (Some(old), None) => vec![side(old, None, "Deleted", "image-diff-before")],
-        (None, Some(new)) => vec![side(new, new_path(), "Added", "image-diff-after")],
+        (Some(old), None) => vec![side(old, None, gettext("Deleted"), "image-diff-before")],
+        (None, Some(new)) => vec![side(new, new_path(), gettext("Added"), "image-diff-after")],
         (None, None) => Vec::new(),
     }
 }
@@ -97,7 +95,7 @@ struct LoadedImage {
     bytes: usize,
 }
 
-type LoadResult = Result<LoadedImage, &'static str>;
+type LoadResult = Result<LoadedImage, String>;
 
 fn load_image(repo_path: &Path, oid: Oid, worktree_path: Option<&str>) -> LoadResult {
     let read = match worktree_path {
@@ -106,10 +104,10 @@ fn load_image(repo_path: &Path, oid: Oid, worktree_path: Option<&str>) -> LoadRe
     };
     let bytes = match read {
         Ok(Some(bytes)) => bytes,
-        Ok(None) => return Err(TOO_LARGE),
+        Ok(None) => return Err(gettext("Image too large to preview")),
         Err(e) => {
             Logger::error(&format!("Failed to read image blob {oid}: {e}"));
-            return Err(UNAVAILABLE);
+            return Err(gettext("Preview unavailable"));
         }
     };
     let size = bytes.len();
@@ -120,7 +118,7 @@ fn load_image(repo_path: &Path, oid: Oid, worktree_path: Option<&str>) -> LoadRe
         }),
         Err(e) => {
             Logger::info(&format!("Cannot decode image blob {oid}: {e}"));
-            Err(UNAVAILABLE)
+            Err(gettext("Preview unavailable"))
         }
     }
 }
@@ -176,7 +174,7 @@ fn build_pane(side: &Side, label: &str) -> (gtk::Box, Pane) {
         .spacing(6)
         .build();
 
-    if let Some(heading) = side.heading {
+    if let Some(heading) = &side.heading {
         let heading_label = gtk::Label::new(Some(heading));
         heading_label.add_css_class("caption-heading");
         heading_label.add_css_class("dim-label");
@@ -200,7 +198,7 @@ fn build_pane(side: &Side, label: &str) -> (gtk::Box, Pane) {
     caption.add_css_class("dim-label");
     pane.append(&caption);
 
-    let alt_text = match side.heading {
+    let alt_text = match &side.heading {
         Some(heading) => format!("{heading}: {label}"),
         None => label.to_string(),
     };
@@ -224,7 +222,7 @@ impl Pane {
         let image = match result {
             Ok(image) => image,
             Err(message) => {
-                let label = gtk::Label::new(Some(message));
+                let label = gtk::Label::new(Some(&message));
                 label.add_css_class("dim-label");
                 self.slot.append(&label);
                 return;
@@ -360,7 +358,7 @@ fn poll_images(
                 return;
             }
             for pane in &panes {
-                pane.show(Err(UNAVAILABLE));
+                pane.show(Err(gettext("Preview unavailable")));
             }
         }
     }
@@ -390,8 +388,11 @@ mod tests {
         Oid::from_bytes(&[n; 20]).unwrap()
     }
 
-    fn headings(source: ImageDiffSource) -> Vec<Option<&'static str>> {
-        sides(&source).iter().map(|side| side.heading).collect()
+    fn headings(source: ImageDiffSource) -> Vec<Option<String>> {
+        sides(&source)
+            .iter()
+            .map(|side| side.heading.clone())
+            .collect()
     }
 
     #[test]
@@ -401,21 +402,24 @@ mod tests {
             new: Some(oid(2)),
             new_worktree_path: None,
         };
-        assert_eq!(headings(both), vec![Some("Before"), Some("After")]);
+        assert_eq!(
+            headings(both),
+            vec![Some("Before".to_string()), Some("After".to_string())]
+        );
 
         let added = ImageDiffSource {
             old: None,
             new: Some(oid(2)),
             new_worktree_path: None,
         };
-        assert_eq!(headings(added), vec![Some("Added")]);
+        assert_eq!(headings(added), vec![Some("Added".to_string())]);
 
         let deleted = ImageDiffSource {
             old: Some(oid(1)),
             new: None,
             new_worktree_path: None,
         };
-        assert_eq!(headings(deleted), vec![Some("Deleted")]);
+        assert_eq!(headings(deleted), vec![Some("Deleted".to_string())]);
     }
 
     #[test]

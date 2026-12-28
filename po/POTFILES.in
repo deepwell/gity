@@ -1,0 +1,17 @@
+# Files with translatable strings, relative to the repository root.
+data/com.markdeepwell.GitY.desktop
+data/com.markdeepwell.GitY.metainfo.xml
+src/resources/shortcuts.ui
+src/git.rs
+src/ui/commit_list/mod.rs
+src/ui/diff_file_tree/mod.rs
+src/ui/image_diff.rs
+src/ui/ref_panel/mod.rs
+src/ui/repo_view/mod.rs
+src/ui/welcome_view/mod.rs
+src/ui/window/actions.rs
+src/ui/window/diff.rs
+src/ui/window/ref_ops.rs
+src/ui/window/repo.rs
+src/ui/window/search.rs
+src/ui/window/ui.rs

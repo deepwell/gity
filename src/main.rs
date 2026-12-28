@@ -1,4 +1,5 @@
 mod git;
+mod i18n;
 mod logger;
 mod search;
 mod ui;
@@ -30,6 +31,9 @@ fn main() -> glib::ExitCode {
         println!("{} {}", env!("CARGO_PKG_NAME"), version::app_version());
         return glib::ExitCode::SUCCESS;
     }
+
+    // SAFETY: nothing has started a thread yet.
+    unsafe { i18n::init() };
 
     gio::resources_register_include!("resources.gresource").expect("Failed to register resources.");
 

@@ -2,7 +2,7 @@
 <component type="desktop-application">
   <id>com.markdeepwell.GitY</id>
 
-  <name>GitY</name>
+  <name translate="no">GitY</name>
   <summary>View and search full Git history</summary>
   <description>
     <p>
@@ -16,7 +16,7 @@
     </ul>
   </description>
   <developer id="com.markdeepwell">
-    <name>Mark Deepwell</name>
+    <name translate="no">Mark Deepwell</name>
   </developer>
 
   <metadata_license>CC0-1.0</metadata_license>
@@ -54,7 +54,7 @@
 
   <releases>
     <release version="2026.8" date="2026-11-25">
-      <description>
+      <description translate="no">
         <ul>
           <li>Show uncommitted changes</li>
           <li>Add Page Up, Page Down, Home and End keyboard shortcuts to the diff</li>
@@ -67,7 +67,7 @@
     </release>
 
     <release version="2026.7" date="2026-10-26">
-      <description>
+      <description translate="no">
         <ul>
           <li>Add and remove branches and tags, and drop stashes</li>
           <li>Create a branch or tag from a commit</li>
@@ -80,7 +80,7 @@
     </release>
 
     <release version="2026.6" date="2026-09-28">
-      <description>
+      <description translate="no">
         <ul>
           <li>Add support for viewing git stashes</li>
           <li>Add a new files changed view for large screens to show the changed file list with the number of lines added and removed</li>
@@ -95,7 +95,7 @@
     </release>
 
     <release version="2026.5" date="2026-08-22">
-      <description>
+      <description translate="no">
         <ul>
           <li>Re-open the last repository when the app is started</li>
           <li>Open a repository by dragging it onto the welcome screen</li>
@@ -109,7 +109,7 @@
     </release>
 
     <release version="2026.4" date="2026-07-28">
-      <description>
+      <description translate="no">
         <ul>
           <li>Show a placeholder message when no commit diff is displayed</li>
           <li>Show the repository and current branch/tag name in the window title</li>
@@ -123,7 +123,7 @@
     </release>
 
     <release version="2026.3" date="2026-06-25">
-      <description>
+      <description translate="no">
         <ul>
           <li>Copy a commit SHA from the diff view</li>
           <li>List and browse remote-tracking branches grouped by remote</li>
@@ -133,7 +133,7 @@
     </release>
 
     <release version="2026.2" date="2026-05-09">
-      <description>
+      <description translate="no">
         <ul>
           <li>Correctly display the new calendar versioning number</li>
         </ul>
@@ -141,7 +141,7 @@
     </release>
 
     <release version="2026.1" date="2026-05-09">
-      <description>
+      <description translate="no">
         <ul>
           <li>Switch to Calendar Versioning: Year and release version</li>
           <li>Fix unwanted scrolling in the diff view when selecting text</li>
@@ -153,7 +153,7 @@
     </release>
 
     <release version="0.5.2" date="2026-03-23">
-      <description>
+      <description translate="no">
         <ul>
           <li>Show a chip when the current branch has diverged from main/master and is not ahead of it</li>
           <li>Display both expand-all and collapse-all buttons</li>
@@ -162,7 +162,7 @@
     </release>
 
     <release version="0.5.1" date="2026-02-01">
-      <description>
+      <description translate="no">
         <ul>
           <li>Show upstream branch position in commit list</li>
           <li>Support dark mode colours for commit diff</li>
@@ -173,7 +173,7 @@
     </release>
 
     <release version="0.5.0" date="2026-01-24">
-      <description>
+      <description translate="no">
         <ul>
           <li>Add a beautiful new app icon</li>
           <li>Add tags to the left side panel and show in commit list</li>
@@ -186,7 +186,7 @@
     </release>
 
     <release version="0.4.2" date="2026-01-17">
-      <description>
+      <description translate="no">
         <ul>
           <li>Fix crash when refreshing on changed commit</li>
           <li>Go back to welcome screen if the repository cannot be opened</li>
@@ -198,7 +198,7 @@
     </release>
 
     <release version="0.4.1" date="2026-01-13">
-      <description>
+      <description translate="no">
         <p>Initial Flatpak release</p>
       </description>
     </release>

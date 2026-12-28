@@ -5,6 +5,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc;
 
+use crate::i18n::{ngettext_f, pgettext};
 use crate::search::{SearchHandler, SearchResult};
 use crate::ui::commit_list::row_offset;
 use crate::ui::{CommitLoadRequest, CommitPagingState};
@@ -512,23 +513,40 @@ fn try_process_search_result(
 /// "12,345 matches"). Used both for the final result and for live progress
 /// while a search is still running.
 fn format_match_count(count: usize) -> String {
-    if count == 0 {
-        return String::from("0 matches");
-    }
     let count_text = format_usize_with_thousands(count);
-    format!("{} match{}", count_text, if count == 1 { "" } else { "es" })
+    ngettext_f(
+        "{count} match",
+        "{count} matches",
+        count,
+        &[("count", &count_text)],
+    )
 }
 
 fn format_usize_with_thousands(n: usize) -> String {
     // Simple, dependency-free thousands separator formatting (e.g. 12345 -> "12,345").
-    let s = n.to_string();
-    let bytes = s.as_bytes();
-    let mut rev_out = String::with_capacity(s.len() + s.len() / 3);
-    for (i, &b) in bytes.iter().rev().enumerate() {
-        if i != 0 && i % 3 == 0 {
-            rev_out.push(',');
+    // Translators: separates groups of three digits, as in "12,345".
+    let separator = pgettext("thousands separator", ",");
+    let digits = n.to_string();
+    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
+    for (i, digit) in digits.chars().enumerate() {
+        if i != 0 && (digits.len() - i).is_multiple_of(3) {
+            out.push_str(&separator);
         }
-        rev_out.push(b as char);
+        out.push(digit);
     }
-    rev_out.chars().rev().collect()
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn match_count_is_grouped_and_pluralized() {
+        assert_eq!(format_match_count(0), "0 matches");
+        assert_eq!(format_match_count(1), "1 match");
+        assert_eq!(format_match_count(999), "999 matches");
+        assert_eq!(format_match_count(12_345), "12,345 matches");
+        assert_eq!(format_match_count(1_234_567), "1,234,567 matches");
+    }
 }

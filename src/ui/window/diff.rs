@@ -5,6 +5,7 @@ use std::sync::mpsc;
 use sv::prelude::*;
 
 use crate::git;
+use crate::i18n::{gettext, gettext_f, ngettext_f};
 use crate::ui::image_diff::{self, ImageDiffSource};
 use crate::ui::{DiffFileTree, FileSummary, copy_on_hover};
 
@@ -324,12 +325,12 @@ fn file_change_label(file: &git::FileChange) -> String {
             .old_path
             .clone()
             .or_else(|| file.new_path.clone())
-            .unwrap_or_else(|| "Deleted file".to_string()),
+            .unwrap_or_else(|| gettext("Deleted file")),
         _ => file
             .new_path
             .clone()
             .or_else(|| file.old_path.clone())
-            .unwrap_or_else(|| "Diff".to_string()),
+            .unwrap_or_else(|| gettext("Diff")),
     }
 }
 
@@ -375,15 +376,19 @@ fn sections_from_commit_diff(diff: &git::CommitDiff) -> Vec<DiffSection> {
             let text = if is_mode_only_change(file) {
                 // Checked before the patch: for binary files libgit2 still
                 // emits "Binary files … differ" when only the mode changed.
-                format!(
-                    "File mode changed from {:o} to {:o} with no content changes\n",
-                    u32::from(file.old_mode),
-                    u32::from(file.new_mode)
-                )
+                gettext_f(
+                    "File mode changed from {old} to {new} with no content changes",
+                    &[
+                        ("old", &format!("{:o}", u32::from(file.old_mode))),
+                        ("new", &format!("{:o}", u32::from(file.new_mode))),
+                    ],
+                ) + "\n"
             } else if file.patch.trim().is_empty() {
                 match file.kind {
-                    git::FileChangeKind::Renamed => "Renamed with no content changes\n".to_string(),
-                    git::FileChangeKind::Copied => "Copied with no content changes\n".to_string(),
+                    git::FileChangeKind::Renamed => {
+                        gettext("Renamed with no content changes") + "\n"
+                    }
+                    git::FileChangeKind::Copied => gettext("Copied with no content changes") + "\n",
                     _ => String::new(),
                 }
             } else if image.is_some() && file.binary {
@@ -886,7 +891,7 @@ fn build_file_expander_lazy(
     let filename_row = copy_on_hover::CopyOnHoverRow::new(
         &prepared.label,
         prepared.label.clone(),
-        "Copy filename",
+        &gettext("Copy filename"),
         "copy-filename-btn",
         Some(gtk::pango::EllipsizeMode::Middle),
     );
@@ -956,7 +961,7 @@ fn poll_diff_result(
                     set_placeholder(
                         &diff_files_box,
                         crate::ui::placeholder::ICON_INFO,
-                        "No textual changes to display",
+                        &gettext("No textual changes to display"),
                     );
                 }
                 update_expand_collapse_buttons(&diff_files_box, &expand_button, &collapse_button);
@@ -1007,7 +1012,7 @@ fn poll_diff_result(
         }
         Ok(Err(e)) => {
             diff_file_tree.clear();
-            let error_msg = format!("Error loading diff: {}", e);
+            let error_msg = gettext_f("Error loading diff: {error}", &[("error", &e.to_string())]);
             set_placeholder(
                 &diff_files_box,
                 crate::ui::placeholder::ICON_ERROR,
@@ -1036,7 +1041,7 @@ fn poll_diff_result(
             set_placeholder(
                 &diff_files_box,
                 crate::ui::placeholder::ICON_ERROR,
-                "Error: channel closed",
+                &gettext("Error: channel closed"),
             );
             update_expand_collapse_buttons(&diff_files_box, &expand_button, &collapse_button);
         }
@@ -1102,11 +1107,18 @@ fn poll_metadata_result(
 
             let author = format_author(&metadata.author_name, &metadata.author_email);
             let subtitle = match &metadata.commit_date_time {
-                Some(commit_date_time) => format!(
-                    "{} \u{00B7} authored {} \u{00B7} committed {}",
-                    author, metadata.date_time, commit_date_time
+                Some(commit_date_time) => gettext_f(
+                    "{author} · authored {date} · committed {commit_date}",
+                    &[
+                        ("author", &author),
+                        ("date", &metadata.date_time),
+                        ("commit_date", commit_date_time),
+                    ],
                 ),
-                None => format!("{} \u{00B7} authored {}", author, metadata.date_time),
+                None => gettext_f(
+                    "{author} · authored {date}",
+                    &[("author", &author), ("date", &metadata.date_time)],
+                ),
             };
             metadata_label.set_text(&subtitle);
 
@@ -1126,7 +1138,7 @@ fn poll_metadata_result(
             commit_message_label.set_text(&truncated);
             expand_label.set_visible(has_more);
             if has_more {
-                expand_label.set_markup("<b>Show more</b>");
+                crate::ui::repo_view::set_expand_label(&expand_label, false);
             }
         }
         Ok(Err(_)) => {
@@ -1239,19 +1251,27 @@ fn load_range_diff(
     let short_oldest = oldest_sha.get(..7).unwrap_or(oldest_sha);
     if git::is_worktree_id(newest_sha) {
         let commits = count - 1;
-        let plural = if commits == 1 { "" } else { "s" };
-        ui.repo_view.commit_title_label.set_text(&format!(
-            "Uncommitted changes and {commits} commit{plural} selected"
+        ui.repo_view.commit_title_label.set_text(&ngettext_f(
+            "Uncommitted changes and {count} commit selected",
+            "Uncommitted changes and {count} commits selected",
+            commits,
+            &[("count", &commits.to_string())],
         ));
-        ui.repo_view
-            .diff_sha_label
-            .set_text(&format!(" {short_oldest}..working tree"));
+        ui.repo_view.diff_sha_label.set_text(&format!(
+            " {}",
+            // Translators: a range of changes, from a commit up to the
+            // files on disk ("working tree" is the Git term).
+            gettext_f("{commit}..working tree", &[("commit", short_oldest)])
+        ));
         *ui.repo_view.diff_sha_copy_text.borrow_mut() = oldest_sha.to_string();
     } else {
         let short_newest = newest_sha.get(..7).unwrap_or(newest_sha);
-        ui.repo_view
-            .commit_title_label
-            .set_text(&format!("{count} commits selected"));
+        ui.repo_view.commit_title_label.set_text(&ngettext_f(
+            "{count} commit selected",
+            "{count} commits selected",
+            count,
+            &[("count", &count.to_string())],
+        ));
         ui.repo_view
             .diff_sha_label
             .set_text(&format!(" {short_oldest}..{short_newest}"));
@@ -1306,10 +1326,10 @@ fn load_worktree_diff(ui: &WindowUi, state: &AppState) {
     ui.repo_view.diff_avatar_label.set_visible(false);
     ui.repo_view
         .commit_title_label
-        .set_text("Uncommitted changes");
-    ui.repo_view
-        .diff_metadata_label
-        .set_text("Staged, unstaged and untracked changes compared to HEAD");
+        .set_text(&gettext("Uncommitted changes"));
+    ui.repo_view.diff_metadata_label.set_text(&gettext(
+        "Staged, unstaged and untracked changes compared to HEAD",
+    ));
     ui.repo_view.diff_sha_row.set_visible(false);
     ui.repo_view.commit_message_container.set_visible(false);
     ui.repo_view.commit_message_label.set_text("");
@@ -1469,9 +1489,9 @@ pub fn connect(ui: &WindowUi, state: &AppState) {
                     if commit_list.store.n_items() == 0 {
                         ui_for_selection.repo_view.reset_diff(None);
                     } else {
-                        ui_for_selection.repo_view.reset_diff(Some(
+                        ui_for_selection.repo_view.reset_diff(Some(&gettext(
                             "Select a commit (or a range) to view the commit diff",
-                        ));
+                        )));
                     }
                 }
             } else if indices.len() == 1 {

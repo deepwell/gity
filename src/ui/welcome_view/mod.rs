@@ -11,6 +11,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use crate::APP_ID;
+use crate::i18n::gettext;
 
 use super::window::recent_repos::{self, RecentRepo};
 
@@ -52,7 +53,7 @@ impl WelcomeView {
             .build();
 
         let welcome_open_button = gtk::Button::builder()
-            .label("Open Repository…")
+            .label(gettext("Open Repository…"))
             .halign(gtk::Align::Center)
             .build();
         welcome_open_button.add_css_class("suggested-action");
@@ -73,8 +74,10 @@ impl WelcomeView {
         // spacing conventions expected of a libadwaita welcome screen.
         let welcome_page = adw::StatusPage::builder()
             .icon_name(APP_ID)
-            .title("Open a Git repository")
-            .description("Choose or drop a folder containing a Git repository to get started.")
+            .title(gettext("Open a Git repository"))
+            .description(gettext(
+                "Choose or drop a folder containing a Git repository to get started.",
+            ))
             .child(&content_box)
             .build();
         welcome_page.add_css_class("welcome-drop-target");
@@ -137,7 +140,7 @@ impl WelcomeView {
 
         // Add "Recent Repositories" header
         let header = gtk::Label::builder()
-            .label("Recent Repositories")
+            .label(gettext("Recent Repositories"))
             .halign(gtk::Align::Center)
             .margin_top(12)
             .build();
@@ -219,8 +222,11 @@ impl WelcomeView {
             popover.set_has_arrow(true);
 
             let menu = gio::Menu::new();
-            menu.append(Some("Show in Files"), Some("recent.show-in-files"));
-            menu.append(Some("Remove From Recent"), Some("recent.remove"));
+            menu.append(
+                Some(&gettext("Show in Files")),
+                Some("recent.show-in-files"),
+            );
+            menu.append(Some(&gettext("Remove From Recent")), Some("recent.remove"));
             popover.set_menu_model(Some(&menu));
 
             let action_group = gio::SimpleActionGroup::new();

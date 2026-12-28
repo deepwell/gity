@@ -7,6 +7,7 @@ use super::repo;
 use super::search;
 use super::state::AppState;
 use super::ui::WindowUi;
+use crate::i18n::gettext;
 use crate::{APP_ID, DEVELOPER_NAME};
 
 pub fn setup_shortcuts(app: &adw::Application) {
@@ -126,6 +127,9 @@ pub fn install(window: &gtk::ApplicationWindow, ui: &WindowUi, state: &AppState)
                 .website("https://github.com/deepwell/gity")
                 .issue_url("https://github.com/deepwell/gity/issues")
                 .license_type(gtk::License::Gpl30)
+                // Translators: your name, optionally with an email or website,
+                // for the About dialog. One translator per line.
+                .translator_credits(gettext("translator-credits"))
                 .build();
             about.present(Some(window));
         })

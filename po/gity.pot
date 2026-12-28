@@ -1,0 +1,703 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the GitY package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: GitY\n"
+"Report-Msgid-Bugs-To: https://github.com/deepwell/gity/issues\n"
+"POT-Creation-Date: 2026-12-27 21:46-0700\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+
+#: data/com.markdeepwell.GitY.desktop:3
+msgid "GitY"
+msgstr ""
+
+#: data/com.markdeepwell.GitY.desktop:4
+msgid "Git repository browser"
+msgstr ""
+
+#: data/com.markdeepwell.GitY.metainfo.xml:6
+msgid "View and search full Git history"
+msgstr ""
+
+#: data/com.markdeepwell.GitY.metainfo.xml:8
+msgid ""
+"A fast and performant Git repository browser with comprehensive search "
+"across the full commit history. View diffs and information about all commits "
+"in any branch or tag."
+msgstr ""
+
+#: data/com.markdeepwell.GitY.metainfo.xml:12
+msgid ""
+"View all branches, tags, commits, stashes and remotes for local Git "
+"repositories"
+msgstr ""
+
+#: data/com.markdeepwell.GitY.metainfo.xml:13
+msgid "Search the full commit history by message, author, or Git SHA"
+msgstr ""
+
+#: data/com.markdeepwell.GitY.metainfo.xml:14
+msgid "Coloured Git diff viewer"
+msgstr ""
+
+#: data/com.markdeepwell.GitY.metainfo.xml:15
+msgid "Remembers recently opened Git repositories"
+msgstr ""
+
+#: data/com.markdeepwell.GitY.metainfo.xml:41
+msgid "Search through the full Git commit history by commit description"
+msgstr ""
+
+#: data/com.markdeepwell.GitY.metainfo.xml:46
+msgid "View the source diff for multiple commits"
+msgstr ""
+
+#: data/com.markdeepwell.GitY.metainfo.xml:51
+msgid "Initial app screen showing recently opened repositories"
+msgstr ""
+
+#: src/resources/shortcuts.ui:6
+msgctxt "shortcut window"
+msgid "General"
+msgstr ""
+
+#: src/resources/shortcuts.ui:9
+msgctxt "shortcut window"
+msgid "New Window"
+msgstr ""
+
+#: src/resources/shortcuts.ui:15
+msgctxt "shortcut window"
+msgid "Open Repository"
+msgstr ""
+
+#: src/resources/shortcuts.ui:21
+msgctxt "shortcut window"
+msgid "Refresh Repository"
+msgstr ""
+
+#: src/resources/shortcuts.ui:27
+msgctxt "shortcut window"
+msgid "Close Window"
+msgstr ""
+
+#: src/resources/shortcuts.ui:33
+msgctxt "shortcut window"
+msgid "Back to Initial Loading Screen"
+msgstr ""
+
+#: src/resources/shortcuts.ui:39
+msgctxt "shortcut window"
+msgid "Show Shortcuts"
+msgstr ""
+
+#: src/resources/shortcuts.ui:45
+msgctxt "shortcut window"
+msgid "Find a Commit"
+msgstr ""
+
+#: src/resources/shortcuts.ui:51
+msgctxt "shortcut window"
+msgid "Find Next"
+msgstr ""
+
+#: src/resources/shortcuts.ui:57
+msgctxt "shortcut window"
+msgid "Find Previous"
+msgstr ""
+
+#: src/resources/shortcuts.ui:63
+msgctxt "shortcut window"
+msgid "Filter Branches, Tags and Stashes"
+msgstr ""
+
+#: src/resources/shortcuts.ui:69
+msgctxt "shortcut window"
+msgid "Copy Focused Commit SHA, Branch or Tag Name"
+msgstr ""
+
+#: src/git.rs:299 src/ui/window/diff.rs:1329
+msgid "Uncommitted changes"
+msgstr ""
+
+#. Translators: date and time of a commit, e.g. "Aug 23, 2026 17:02". See
+#. https://docs.gtk.org/glib/method.DateTime.format.html for the codes.
+#: src/git.rs:586
+msgid "%b %d, %Y %H:%M"
+msgstr ""
+
+#. Translators: short date and time of a commit, e.g. "Aug 23, 17:02". See
+#. https://docs.gtk.org/glib/method.DateTime.format.html for the codes.
+#: src/git.rs:593
+msgid "%b %d, %H:%M"
+msgstr ""
+
+#: src/git.rs:902
+msgid "Merge commit - showing diff against first parent"
+msgstr ""
+
+#: src/git.rs:1205
+msgid "Name is required"
+msgstr ""
+
+#: src/git.rs:1211
+#, rust-format
+msgid "“{name}” is not a valid branch name"
+msgstr ""
+
+#: src/git.rs:1212
+#, rust-format
+msgid "“{name}” is not a valid tag name"
+msgstr ""
+
+#: src/git.rs:1222
+#, rust-format
+msgid "A branch named “{name}” already exists"
+msgstr ""
+
+#: src/git.rs:1223
+#, rust-format
+msgid "A tag named “{name}” already exists"
+msgstr ""
+
+#: src/git.rs:1286 src/ui/window/ref_ops.rs:212
+msgid "The stash no longer exists"
+msgstr ""
+
+#: src/ui/commit_list/mod.rs:146
+msgid "Message"
+msgstr ""
+
+#: src/ui/commit_list/mod.rs:156
+msgid "Author"
+msgstr ""
+
+#: src/ui/commit_list/mod.rs:163
+msgid "SHA"
+msgstr ""
+
+#: src/ui/commit_list/mod.rs:176
+msgid "Date"
+msgstr ""
+
+#: src/ui/commit_list/mod.rs:508 src/ui/ref_panel/mod.rs:534
+msgid "New Branch…"
+msgstr ""
+
+#: src/ui/commit_list/mod.rs:509 src/ui/ref_panel/mod.rs:535
+msgid "New Tag…"
+msgstr ""
+
+#: src/ui/diff_file_tree/mod.rs:170
+msgid "Lines updated"
+msgstr ""
+
+#: src/ui/image_diff.rs:84
+msgid "Before"
+msgstr ""
+
+#: src/ui/image_diff.rs:85
+msgid "After"
+msgstr ""
+
+#: src/ui/image_diff.rs:87
+msgid "Deleted"
+msgstr ""
+
+#: src/ui/image_diff.rs:88
+msgid "Added"
+msgstr ""
+
+#: src/ui/image_diff.rs:107
+msgid "Image too large to preview"
+msgstr ""
+
+#: src/ui/image_diff.rs:110 src/ui/image_diff.rs:121 src/ui/image_diff.rs:361
+msgid "Preview unavailable"
+msgstr ""
+
+#: src/ui/ref_panel/mod.rs:86
+msgid "Branches"
+msgstr ""
+
+#: src/ui/ref_panel/mod.rs:87
+msgid "Tags"
+msgstr ""
+
+#: src/ui/ref_panel/mod.rs:88
+msgid "Stashes"
+msgstr ""
+
+#: src/ui/ref_panel/mod.rs:89
+msgid "Remotes"
+msgstr ""
+
+#: src/ui/ref_panel/mod.rs:108
+#, rust-format
+msgid "{count} branch"
+msgid_plural "{count} branches"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/ref_panel/mod.rs:109
+#, rust-format
+msgid "{count} tag"
+msgid_plural "{count} tags"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/ref_panel/mod.rs:110
+#, rust-format
+msgid "{count} stash"
+msgid_plural "{count} stashes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/ref_panel/mod.rs:111
+#, rust-format
+msgid "{count} remote"
+msgid_plural "{count} remotes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/ref_panel/mod.rs:118 src/ui/window/ref_ops.rs:50
+msgid "New Branch"
+msgstr ""
+
+#: src/ui/ref_panel/mod.rs:119 src/ui/window/ref_ops.rs:51
+msgid "New Tag"
+msgstr ""
+
+#: src/ui/ref_panel/mod.rs:404
+msgid "Filter by name"
+msgstr ""
+
+#: src/ui/ref_panel/mod.rs:413
+msgid "No matching branches, tags, or stashes"
+msgstr ""
+
+#: src/ui/ref_panel/mod.rs:538 src/ui/ref_panel/mod.rs:541
+msgid "Delete…"
+msgstr ""
+
+#: src/ui/ref_panel/mod.rs:1350
+msgid "Checked out branch"
+msgstr ""
+
+#. Translators: when a branch, tag or stash was last updated.
+#: src/ui/ref_panel/mod.rs:1567
+msgctxt "time ago"
+msgid "just now"
+msgstr ""
+
+#. Translators: age in minutes, as short as possible.
+#: src/ui/ref_panel/mod.rs:1571
+#, rust-format
+msgctxt "time ago"
+msgid "{count}m"
+msgstr ""
+
+#. Translators: age in hours, as short as possible.
+#: src/ui/ref_panel/mod.rs:1575
+#, rust-format
+msgctxt "time ago"
+msgid "{count}h"
+msgstr ""
+
+#. Translators: age in days, as short as possible.
+#: src/ui/ref_panel/mod.rs:1579
+#, rust-format
+msgctxt "time ago"
+msgid "{count}d"
+msgstr ""
+
+#. Translators: age in weeks, as short as possible.
+#: src/ui/ref_panel/mod.rs:1583
+#, rust-format
+msgctxt "time ago"
+msgid "{count}w"
+msgstr ""
+
+#. Translators: age in months, as short as possible.
+#: src/ui/ref_panel/mod.rs:1589
+#, rust-format
+msgctxt "time ago"
+msgid "{count}mo"
+msgstr ""
+
+#. Translators: age in years, as short as possible.
+#: src/ui/ref_panel/mod.rs:1593
+#, rust-format
+msgctxt "time ago"
+msgid "{count}y"
+msgstr ""
+
+#: src/ui/repo_view/mod.rs:116 src/ui/repo_view/mod.rs:296
+msgid "Commit Diff"
+msgstr ""
+
+#: src/ui/repo_view/mod.rs:160
+msgid "Search messages, authors, or SHA"
+msgstr ""
+
+#: src/ui/repo_view/mod.rs:262
+msgid "Select a commit to view diff"
+msgstr ""
+
+#: src/ui/repo_view/mod.rs:324
+msgid "Copy commit SHA"
+msgstr ""
+
+#: src/ui/repo_view/mod.rs:357
+msgid "Expand all"
+msgstr ""
+
+#: src/ui/repo_view/mod.rs:358
+msgid "Expand all file diffs"
+msgstr ""
+
+#: src/ui/repo_view/mod.rs:365
+msgid "Collapse all"
+msgstr ""
+
+#: src/ui/repo_view/mod.rs:366
+msgid "Collapse all file diffs"
+msgstr ""
+
+#: src/ui/repo_view/mod.rs:778
+msgid "Show less"
+msgstr ""
+
+#: src/ui/repo_view/mod.rs:780
+msgid "Show more"
+msgstr ""
+
+#: src/ui/welcome_view/mod.rs:56
+msgid "Open Repository…"
+msgstr ""
+
+#: src/ui/welcome_view/mod.rs:77
+msgid "Open a Git repository"
+msgstr ""
+
+#: src/ui/welcome_view/mod.rs:79
+msgid "Choose or drop a folder containing a Git repository to get started."
+msgstr ""
+
+#: src/ui/welcome_view/mod.rs:143
+msgid "Recent Repositories"
+msgstr ""
+
+#: src/ui/welcome_view/mod.rs:226
+msgid "Show in Files"
+msgstr ""
+
+#: src/ui/welcome_view/mod.rs:229
+msgid "Remove From Recent"
+msgstr ""
+
+#. Translators: your name, optionally with an email or website,
+#. for the About dialog. One translator per line.
+#: src/ui/window/actions.rs:132
+msgid "translator-credits"
+msgstr ""
+
+#: src/ui/window/diff.rs:328
+msgid "Deleted file"
+msgstr ""
+
+#: src/ui/window/diff.rs:333
+msgid "Diff"
+msgstr ""
+
+#: src/ui/window/diff.rs:380
+#, rust-format
+msgid "File mode changed from {old} to {new} with no content changes"
+msgstr ""
+
+#: src/ui/window/diff.rs:389
+msgid "Renamed with no content changes"
+msgstr ""
+
+#: src/ui/window/diff.rs:391
+msgid "Copied with no content changes"
+msgstr ""
+
+#: src/ui/window/diff.rs:894
+msgid "Copy filename"
+msgstr ""
+
+#: src/ui/window/diff.rs:964
+msgid "No textual changes to display"
+msgstr ""
+
+#: src/ui/window/diff.rs:1015
+#, rust-format
+msgid "Error loading diff: {error}"
+msgstr ""
+
+#: src/ui/window/diff.rs:1044
+msgid "Error: channel closed"
+msgstr ""
+
+#: src/ui/window/diff.rs:1111
+#, rust-format
+msgid "{author} · authored {date} · committed {commit_date}"
+msgstr ""
+
+#: src/ui/window/diff.rs:1119
+#, rust-format
+msgid "{author} · authored {date}"
+msgstr ""
+
+#: src/ui/window/diff.rs:1255
+#, rust-format
+msgid "Uncommitted changes and {count} commit selected"
+msgid_plural "Uncommitted changes and {count} commits selected"
+msgstr[0] ""
+msgstr[1] ""
+
+#. Translators: a range of changes, from a commit up to the
+#. files on disk ("working tree" is the Git term).
+#: src/ui/window/diff.rs:1264
+#, rust-format
+msgid "{commit}..working tree"
+msgstr ""
+
+#: src/ui/window/diff.rs:1270
+#, rust-format
+msgid "{count} commit selected"
+msgid_plural "{count} commits selected"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/window/diff.rs:1331
+msgid "Staged, unstaged and untracked changes compared to HEAD"
+msgstr ""
+
+#: src/ui/window/diff.rs:1493
+msgid "Select a commit (or a range) to view the commit diff"
+msgstr ""
+
+#: src/ui/window/ref_ops.rs:43
+msgid "There is no commit to create the branch at"
+msgstr ""
+
+#: src/ui/window/ref_ops.rs:44
+msgid "There is no commit to create the tag at"
+msgstr ""
+
+#: src/ui/window/ref_ops.rs:60
+msgid "Name"
+msgstr ""
+
+#: src/ui/window/ref_ops.rs:66
+msgid "Message (optional)"
+msgstr ""
+
+#. Translators: where a new branch or tag will be created: the
+#. commit's short SHA and the first line of its message.
+#: src/ui/window/ref_ops.rs:80
+#, rust-format
+msgid "At {sha} {summary}"
+msgstr ""
+
+#: src/ui/window/ref_ops.rs:104 src/ui/window/ref_ops.rs:230
+msgid "Cancel"
+msgstr ""
+
+#: src/ui/window/ref_ops.rs:105
+msgid "Create"
+msgstr ""
+
+#: src/ui/window/ref_ops.rs:153
+#, rust-format
+msgid "Created branch “{name}”"
+msgstr ""
+
+#: src/ui/window/ref_ops.rs:154
+#, rust-format
+msgid "Created tag “{name}”"
+msgstr ""
+
+#: src/ui/window/ref_ops.rs:160
+#, rust-format
+msgid "Couldn't create branch: {error}"
+msgstr ""
+
+#: src/ui/window/ref_ops.rs:161
+#, rust-format
+msgid "Couldn't create tag: {error}"
+msgstr ""
+
+#: src/ui/window/ref_ops.rs:186 src/ui/window/ref_ops.rs:202
+#, rust-format
+msgid "“{name}” will be permanently deleted."
+msgstr ""
+
+#: src/ui/window/ref_ops.rs:189
+#, rust-format
+msgid ""
+"“{name}” will be permanently deleted. It has commits that are not merged "
+"into “{branch}” and may be lost."
+msgstr ""
+
+#: src/ui/window/ref_ops.rs:194
+#, rust-format
+msgid ""
+"“{name}” will be permanently deleted. It has commits that are not merged "
+"into HEAD and may be lost."
+msgstr ""
+
+#: src/ui/window/ref_ops.rs:198
+msgid "Delete Branch?"
+msgstr ""
+
+#: src/ui/window/ref_ops.rs:201
+msgid "Delete Tag?"
+msgstr ""
+
+#: src/ui/window/ref_ops.rs:217
+msgid "Delete Stash?"
+msgstr ""
+
+#: src/ui/window/ref_ops.rs:219
+#, rust-format
+msgid ""
+"“{message}” ({name}) will be permanently deleted. Its changes cannot be "
+"recovered."
+msgstr ""
+
+#: src/ui/window/ref_ops.rs:231
+msgid "Delete"
+msgstr ""
+
+#: src/ui/window/ref_ops.rs:289
+#, rust-format
+msgid "Deleted branch “{name}”"
+msgstr ""
+
+#: src/ui/window/ref_ops.rs:291
+#, rust-format
+msgid "Deleted tag “{name}”"
+msgstr ""
+
+#: src/ui/window/ref_ops.rs:292
+msgid "Deleted stash"
+msgstr ""
+
+#: src/ui/window/ref_ops.rs:299
+#, rust-format
+msgid "Couldn't delete branch: {error}"
+msgstr ""
+
+#: src/ui/window/ref_ops.rs:301
+#, rust-format
+msgid "Couldn't delete tag: {error}"
+msgstr ""
+
+#: src/ui/window/ref_ops.rs:302
+#, rust-format
+msgid "Couldn't delete stash: {error}"
+msgstr ""
+
+#: src/ui/window/repo.rs:38
+msgid "Not a Git repository"
+msgstr ""
+
+#: src/ui/window/repo.rs:42
+#, rust-format
+msgid "“{path}” is not a Git repository."
+msgstr ""
+
+#: src/ui/window/repo.rs:124
+msgid "Unknown"
+msgstr ""
+
+#: src/ui/window/repo.rs:133
+#, rust-format
+msgid "The selected commit is no longer on {name}. Showing the latest commit."
+msgstr ""
+
+#: src/ui/window/repo.rs:294
+msgid "Select Repository"
+msgstr ""
+
+#: src/ui/window/repo.rs:508
+#, rust-format
+msgid "The stash you were viewing no longer exists. Showing {fallback}."
+msgstr ""
+
+#: src/ui/window/repo.rs:513
+#, rust-format
+msgid "“{name}” no longer exists. Showing {fallback}."
+msgstr ""
+
+#: src/ui/window/repo.rs:694
+msgid "Only local folders can be opened."
+msgstr ""
+
+#: src/ui/window/repo.rs:703
+msgid "No Git repository was found in this folder or its parents."
+msgstr ""
+
+#: src/ui/window/search.rs:518
+#, rust-format
+msgid "{count} match"
+msgid_plural "{count} matches"
+msgstr[0] ""
+msgstr[1] ""
+
+#. Translators: separates groups of three digits, as in "12,345".
+#: src/ui/window/search.rs:528
+msgctxt "thousands separator"
+msgid ","
+msgstr ""
+
+#: src/ui/window/ui.rs:55
+msgid "Back to Welcome Screen"
+msgstr ""
+
+#: src/ui/window/ui.rs:62
+msgid "Open Git Repository"
+msgstr ""
+
+#: src/ui/window/ui.rs:68
+msgid "Search"
+msgstr ""
+
+#: src/ui/window/ui.rs:75
+msgid "Menu"
+msgstr ""
+
+#: src/ui/window/ui.rs:79
+msgid "Reload Repository"
+msgstr ""
+
+#: src/ui/window/ui.rs:81
+msgid "Keyboard Shortcuts"
+msgstr ""
+
+#: src/ui/window/ui.rs:85
+#, rust-format
+msgid "About {app}"
+msgstr ""
+
+#: src/ui/window/ui.rs:90
+msgid "Show Lines Updated Per File"
+msgstr ""
+
+#: src/ui/window/ui.rs:93
+msgid "Auto-Refresh"
+msgstr ""
